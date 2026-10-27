@@ -6,3 +6,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 
 - Node `Biểu mẫu phản hồi nhân viên` nhận `employee_id`, kỳ báo cáo `period` (`YYYY-Www`), mức hài lòng `satisfaction` (1–5), chủ đề `topic`, nội dung `message` và cờ `support_requested`.
 - Node `Chuẩn hóa dữ liệu tiếp nhận` cắt khoảng trắng thừa và chuẩn hóa mã định danh trước khi kiểm tra hợp lệ.
+
+## 2. Kiểm tra dữ liệu đầu vào
+
+- Node `Kiểm tra tính hợp lệ dữ liệu` kiểm tra đủ mã nhân viên, kỳ `YYYY-Www` và nội dung phản hồi.
+- Nếu thiếu trường bắt buộc, luồng đi qua `Cảnh báo dữ liệu không hợp lệ` và ghi log vào `automation_logs` qua node `Ghi nhật ký · Dữ liệu không hợp lệ (PG)`.
