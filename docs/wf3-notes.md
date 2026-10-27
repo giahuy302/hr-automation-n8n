@@ -11,3 +11,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 
 - Node `Kiểm tra tính hợp lệ dữ liệu` kiểm tra đủ mã nhân viên, kỳ `YYYY-Www` và nội dung phản hồi.
 - Nếu thiếu trường bắt buộc, luồng đi qua `Cảnh báo dữ liệu không hợp lệ` và ghi log vào `automation_logs` qua node `Ghi nhật ký · Dữ liệu không hợp lệ (PG)`.
+
+## 3. Tra cứu nhân viên & KPI trong Postgres
+
+- Node `Đọc hồ sơ nhân viên và KPI (PG)` đối chiếu `employee_id` trong `employees` và lấy dữ liệu `kpi_records` tương ứng.
+- Trường hợp không tìm thấy hồ sơ, node `Kiểm tra hồ sơ nhân viên` rẽ nhánh sang `Ghi nhật ký · Không tìm thấy nhân viên (PG)`.
