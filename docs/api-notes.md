@@ -6,3 +6,9 @@ Tài liệu tóm tắt các luồng tích hợp giữa HR Portal và n8n.
 
 - Mọi yêu cầu từ frontend gửi kèm Supabase JWT qua header `Authorization: Bearer <token>`.
 - API kiểm tra email người dùng có nằm trong `app_settings.hr_accounts` trước khi thực thi.
+
+## Nhóm action chính
+
+- **Tuyển dụng (WF1)**: `invite_interview`, `hold_candidate`, `reject_candidate`, `remind_candidate`, `hire_candidate`.
+- **Onboarding (WF2)**: `approve_onboarding`, `reject_onboarding`, `remind_onboarding`.
+- **Phản hồi (WF3)**: `approve_support`, `decline_support`.
