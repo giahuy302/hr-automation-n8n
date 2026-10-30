@@ -12,3 +12,9 @@ Tài liệu tóm tắt các luồng tích hợp giữa HR Portal và n8n.
 - **Tuyển dụng (WF1)**: `invite_interview`, `hold_candidate`, `reject_candidate`, `remind_candidate`, `hire_candidate`.
 - **Onboarding (WF2)**: `approve_onboarding`, `reject_onboarding`, `remind_onboarding`.
 - **Phản hồi (WF3)**: `approve_support`, `decline_support`.
+
+## Biến môi trường & Credential cần thiết
+
+- Supabase Project URL & Publishable Key (frontend)
+- Postgres connection string cho n8n
+- Google Calendar & Gmail OAuth2 cho lịch phỏng vấn và gửi mail
