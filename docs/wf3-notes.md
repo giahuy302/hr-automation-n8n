@@ -16,3 +16,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 
 - Node `Đọc hồ sơ nhân viên và KPI (PG)` đối chiếu `employee_id` trong `employees` và lấy dữ liệu `kpi_records` tương ứng.
 - Trường hợp không tìm thấy hồ sơ, node `Kiểm tra hồ sơ nhân viên` rẽ nhánh sang `Ghi nhật ký · Không tìm thấy nhân viên (PG)`.
+
+## 4. Tính tỷ lệ hoàn thành KPI
+
+- Node `Tính toán tỷ lệ hoàn thành KPI` tổng hợp các chỉ tiêu có `target > 0` theo công thức trung bình `actual / target * 100`.
+- Kết quả tỷ lệ KPI được đính kèm làm ngữ cảnh đầu vào cho bước phân tích AI.
