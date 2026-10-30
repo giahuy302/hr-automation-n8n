@@ -82,3 +82,7 @@ Sau khi thử, dữ liệu được đưa về như trước: hồ sơ mẫu v�
 - Sửa checklist mẫu chỉ áp dụng cho nhân viên nhận việc sau đó.
 - Lịch Google trên trang "Lịch phỏng vấn" chỉ hiện khi trình duyệt đang đăng nhập Google bằng tài khoản tuyển dụng.
 - Các nút trên giao diện gọi WF1/WF2/WF3 theo **bản nháp mới nhất** trên n8n. Sửa nháp là ảnh hưởng ngay.
+
+### Xử lý sự cố cổng 5173
+
+Nếu `npm run dev` báo cổng 5173 đang được sử dụng, kiểm tra tiến trình Node cũ và tắt trước khi khởi động lại để tránh bị chặn CORS từ webhook n8n.
