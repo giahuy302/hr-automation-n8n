@@ -10,3 +10,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 - Node `Chuẩn hóa gợi ý AI` kiểm tra lại mã khoá học hợp lệ trước khi chèn vào bảng `trainings` với `source = 'ai_suggested'`.
 - Sau khi tạo hồ sơ, node `Soạn mail chào mừng` và `Gmail: mail chào mừng` gửi thư hướng dẫn ngày đầu nhận việc cho nhân viên mới.
 - Chế độ `wf2_dry_run` và `wf2_send_to_real_email` trong `app_settings` kiểm soát việc gửi mail thật hay chuyển về `demo_email` khi thử nghiệm.
+
+## 2. Nhánh B — Quét tiến độ & nhắc việc (`08:30` thứ 2–6)
+
+- Node `B · Đọc tiến độ onboarding (PG)` và `Quét tiến độ onboarding` rà soát các đầu việc chưa hoàn thành, quá hạn hoặc đang bị vướng (`blocked`).
+- Hệ thống tôn trọng ngưỡng `reminder_warn_days`, `reminder_cooldown_days` và `blocked_cooldown_days` để tránh gửi email lặp quá dày.
