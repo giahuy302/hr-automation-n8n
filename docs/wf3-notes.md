@@ -21,3 +21,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 
 - Node `Tính toán tỷ lệ hoàn thành KPI` tổng hợp các chỉ tiêu có `target > 0` theo công thức trung bình `actual / target * 100`.
 - Kết quả tỷ lệ KPI được đính kèm làm ngữ cảnh đầu vào cho bước phân tích AI.
+
+## 5. Phân tích phản hồi bằng AI
+
+- Node `AI phân tích phản hồi & hiệu suất` sử dụng `AI Model - GPT-5 mini` để tóm tắt nội dung (`ai_summary`) và gợi ý hướng xử lý (`suggested_action`).
+- Node `Kiểm tra kết quả phân tích AI` và `Chuẩn hóa kết quả phân tích AI` đảm bảo dữ liệu đầu ra đúng định dạng trước khi lưu bảng `feedback`.
