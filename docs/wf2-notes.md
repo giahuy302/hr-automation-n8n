@@ -15,3 +15,5 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 
 - Node `B · Đọc tiến độ onboarding (PG)` và `Quét tiến độ onboarding` rà soát các đầu việc chưa hoàn thành, quá hạn hoặc đang bị vướng (`blocked`).
 - Hệ thống tôn trọng ngưỡng `reminder_warn_days`, `reminder_cooldown_days` và `blocked_cooldown_days` để tránh gửi email lặp quá dày.
+- Nhánh B đồng bộ trạng thái cấp công cụ làm việc (`employees.tools_access`) từ kết quả đầu việc IT (`access`) và cập nhật tiến độ khoá học liên kết (`onboarding_tasks.course_id` -> `trainings`).
+- Email nhắc việc (`Gmail: nhắc việc`) đính kèm liên kết ký tên hợp lệ để nhân viên bấm nộp báo cáo trực tiếp.
