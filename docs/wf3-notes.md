@@ -26,3 +26,9 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 
 - Node `AI phân tích phản hồi & hiệu suất` sử dụng `AI Model - GPT-5 mini` để tóm tắt nội dung (`ai_summary`) và gợi ý hướng xử lý (`suggested_action`).
 - Node `Kiểm tra kết quả phân tích AI` và `Chuẩn hóa kết quả phân tích AI` đảm bảo dữ liệu đầu ra đúng định dạng trước khi lưu bảng `feedback`.
+
+## 6. Rẽ nhánh theo `support_requested`
+
+- Sau khi `Lưu phản hồi (PG)`, node `Kiểm tra nhu cầu hỗ trợ của nhân viên` kiểm tra cờ `support_requested`.
+- Nếu nhân viên không yêu cầu hỗ trợ, hệ thống ghi log `Ghi nhật ký · Không cần hành động hỗ trợ (PG)` và giữ phản hồi ở trạng thái chỉ ghi nhận (`reviewed`).
+- Nếu có yêu cầu hỗ trợ, phản hồi chờ HR duyệt (`pending_hr`).
