@@ -17,3 +17,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 - Hệ thống tôn trọng ngưỡng `reminder_warn_days`, `reminder_cooldown_days` và `blocked_cooldown_days` để tránh gửi email lặp quá dày.
 - Nhánh B đồng bộ trạng thái cấp công cụ làm việc (`employees.tools_access`) từ kết quả đầu việc IT (`access`) và cập nhật tiến độ khoá học liên kết (`onboarding_tasks.course_id` -> `trainings`).
 - Email nhắc việc (`Gmail: nhắc việc`) đính kèm liên kết ký tên hợp lệ để nhân viên bấm nộp báo cáo trực tiếp.
+
+## 3. Nhánh C — Xét hết thử việc (`09:00` hằng ngày)
+
+- Node `C · Đọc nhân viên thử việc (PG)` và `Quét hết thử việc` kiểm tra nhân viên có `employment_status = 'probation'` đã đủ `probation_days` (mặc định 90 ngày).
+- Khi hoàn tất toàn bộ `onboarding_tasks` và `trainings`, node `C · Chuyển chính thức (PG)` cập nhật trạng thái sang `official` và gửi mail thông báo (`Gmail: hết thử việc`).
