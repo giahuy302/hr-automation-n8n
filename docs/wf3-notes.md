@@ -37,3 +37,9 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 
 - Luồng lưu resume URL qua `Lưu link chờ HR duyệt (PG)` và gửi email thông báo tới HR (`Gửi email HR duyệt`).
 - HR có thể duyệt qua link chờ `HR duyệt hỗ trợ` hoặc thao tác trực tiếp trên HR Portal (gọi action `feedback.decide` qua `api-cong-hr`, đánh thức workflow qua trigger `Được cổng HR gọi`).
+
+## 8. Tạo việc hỗ trợ & thông báo nhân viên
+
+- Khi HR duyệt (`approve_support`), node `Tạo hành động hỗ trợ (PG)` sinh bản ghi `ACT-xxxx` trong `support_actions` với hạn mặc định 3 ngày và chuyển phản hồi sang `action_open`.
+- Node `Soạn email thông báo nhân viên` và `Gửi thông báo hỗ trợ cho nhân viên` gửi email phản hồi bước tiếp theo, sau đó ghi `automation_logs`.
+- Nếu HR từ chối (`decline_support`) hoặc quá hạn, node `Ghi nhận HR từ chối hoặc quá hạn (PG)` cập nhật trạng thái `declined`.
