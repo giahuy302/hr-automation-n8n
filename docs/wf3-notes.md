@@ -32,3 +32,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 - Sau khi `Lưu phản hồi (PG)`, node `Kiểm tra nhu cầu hỗ trợ của nhân viên` kiểm tra cờ `support_requested`.
 - Nếu nhân viên không yêu cầu hỗ trợ, hệ thống ghi log `Ghi nhật ký · Không cần hành động hỗ trợ (PG)` và giữ phản hồi ở trạng thái chỉ ghi nhận (`reviewed`).
 - Nếu có yêu cầu hỗ trợ, phản hồi chờ HR duyệt (`pending_hr`).
+
+## 7. Phê duyệt qua Wait Node & Cổng HR
+
+- Luồng lưu resume URL qua `Lưu link chờ HR duyệt (PG)` và gửi email thông báo tới HR (`Gửi email HR duyệt`).
+- HR có thể duyệt qua link chờ `HR duyệt hỗ trợ` hoặc thao tác trực tiếp trên HR Portal (gọi action `feedback.decide` qua `api-cong-hr`, đánh thức workflow qua trigger `Được cổng HR gọi`).
