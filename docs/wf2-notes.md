@@ -27,3 +27,5 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 
 - Nhân viên mở liên kết từ email nhắc việc để gửi ghi chú, đường dẫn hoặc tệp minh chứng qua `Webhook nhân viên`.
 - Node `Kiểm tra báo cáo` xác thực chữ ký liên kết (`link_secret`) và kiểm tra điều kiện `require_proof` trước khi chuyển trạng thái đầu việc sang `submitted`.
+- Nếu có tệp đính kèm, node `Tách tệp đính kèm` và `Drive: tải tệp lên` lưu minh chứng vào thư mục `proof_drive_folder_id` rồi gom link vào `proof_url`.
+- Sau khi `G · Lưu báo cáo (PG)` ghi nhận `submitted_at`, node `Gmail: mời HR duyệt` thông báo cho HR kiểm tra và phê duyệt.
