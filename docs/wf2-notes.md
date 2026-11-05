@@ -22,3 +22,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 
 - Node `C · Đọc nhân viên thử việc (PG)` và `Quét hết thử việc` kiểm tra nhân viên có `employment_status = 'probation'` đã đủ `probation_days` (mặc định 90 ngày).
 - Khi hoàn tất toàn bộ `onboarding_tasks` và `trainings`, node `C · Chuyển chính thức (PG)` cập nhật trạng thái sang `official` và gửi mail thông báo (`Gmail: hết thử việc`).
+
+## 4. Nhánh G — Nhân viên nộp báo cáo (`/webhook/bao-cao-task-pg`)
+
+- Nhân viên mở liên kết từ email nhắc việc để gửi ghi chú, đường dẫn hoặc tệp minh chứng qua `Webhook nhân viên`.
+- Node `Kiểm tra báo cáo` xác thực chữ ký liên kết (`link_secret`) và kiểm tra điều kiện `require_proof` trước khi chuyển trạng thái đầu việc sang `submitted`.
