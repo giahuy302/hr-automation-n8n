@@ -15,3 +15,4 @@ Low-code/No-code & Automation — Hệ thống tự động hóa nhân sự cho 
 | WF1 | Tuyển dụng (`wf1-tuyen-dung.json`) | Tiếp nhận CV, chấm điểm AI, mời phỏng vấn |
 | WF2 | Onboarding (`wf2-onboarding.json`) | Tạo checklist, nhắc việc và duyệt báo cáo |
 | WF3 | Phản hồi & Hiệu suất (`wf3-phan-hoi-hieu-suat.json`) | Thu nhận phản hồi và tổng hợp KPI |
+| API | Cổng HR (`api-cong-hr.json`) | Webhook cầu nối cho giao diện HR Portal |
