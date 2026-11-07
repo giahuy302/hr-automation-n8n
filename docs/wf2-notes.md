@@ -29,3 +29,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 - Node `Kiểm tra báo cáo` xác thực chữ ký liên kết (`link_secret`) và kiểm tra điều kiện `require_proof` trước khi chuyển trạng thái đầu việc sang `submitted`.
 - Nếu có tệp đính kèm, node `Tách tệp đính kèm` và `Drive: tải tệp lên` lưu minh chứng vào thư mục `proof_drive_folder_id` rồi gom link vào `proof_url`.
 - Sau khi `G · Lưu báo cáo (PG)` ghi nhận `submitted_at`, node `Gmail: mời HR duyệt` thông báo cho HR kiểm tra và phê duyệt.
+
+## 5. Nhánh H — HR duyệt báo cáo (`/webhook/hr-duyet-pg` & Cổng HR)
+
+- HR có thể duyệt qua link trong email (`Webhook HR`) hoặc thao tác trên màn hình Onboarding của HR Portal (qua trigger `Được cổng HR gọi` -> `Yêu cầu từ cổng HR`).
+- Chọn duyệt (`approve`) đặt `status = 'done'`, `hr_review = 'approved'` và ghi `completed_on`; chọn trả lại (`return`) đưa đầu việc về `in_progress` kèm `hr_note` và gửi mail cho nhân viên.
