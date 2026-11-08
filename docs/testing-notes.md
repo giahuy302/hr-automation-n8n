@@ -6,3 +6,8 @@ Ghi nhận các đợt kiểm thử luồng n8n, Supabase RLS và giao diện HR
 
 - Xác nhận CORS cho phép `http://localhost:5173` và `http://127.0.0.1:5173`.
 - Kiểm tra phản hồi JSON `{ ok, message }` khi token hết hạn.
+
+## Đợt 2 — Kiểm thử đồng bộ workflow
+
+- Kiểm tra lại mapping credential sau khi đồng bộ 4 file JSON trong `workflows/`.
+- Đảm bảo node gọi Supabase dùng đúng schema `public`.
