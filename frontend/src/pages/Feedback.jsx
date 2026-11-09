@@ -1,3 +1,4 @@
+// Trang Phản hồi & KPI (WF3): duyệt phản hồi nhân viên, nhập/sửa KPI theo tuần và theo dõi việc hỗ trợ.
 import { useState } from 'react';
 import { Check, PencilSimple, Plus, Trash, X } from '@phosphor-icons/react';
 import { TOPIC } from '../constants.js';
