@@ -34,3 +34,9 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 
 - HR có thể duyệt qua link trong email (`Webhook HR`) hoặc thao tác trên màn hình Onboarding của HR Portal (qua trigger `Được cổng HR gọi` -> `Yêu cầu từ cổng HR`).
 - Chọn duyệt (`approve`) đặt `status = 'done'`, `hr_review = 'approved'` và ghi `completed_on`; chọn trả lại (`return`) đưa đầu việc về `in_progress` kèm `hr_note` và gửi mail cho nhân viên.
+
+## 6. Ràng buộc dữ liệu Onboarding trong Postgres
+
+- `employees`: `probation_end` là cột sinh tự động (`start_date + 90`), `employment_status` thuộc `probation | official | resigned`, `tools_access` thuộc `pending | confirmed`.
+- `onboarding_tasks`: khi `status = 'done'` bắt buộc có `completed_on`; `hr_review` nhận `approved` hoặc `returned`.
+- `trainings`: duy nhất theo `(employee_id, course_id)` và khi `status = 'completed'` bắt buộc có `completed_on`.
