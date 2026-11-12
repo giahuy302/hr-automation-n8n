@@ -7,3 +7,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 - Bảng `employees` có sẵn hồ sơ nhân viên đang làm việc (`employment_status` khác `resigned`).
 - Bảng `kpi_records` có ít nhất 1 tuần dữ liệu mẫu (`YYYY-Www`) để kiểm tra đối chiếu khi phân tích.
 - Credential Postgres, OpenAI và Gmail trên n8n đã được kết nối.
+
+## Case 1 — Dữ liệu đầu vào không hợp lệ & không tìm thấy nhân viên
+
+- Gửi form thiếu `employee_id` hoặc sai định dạng `period`: nhánh `Kiểm tra tính hợp lệ dữ liệu` trả cảnh báo và ghi dòng lỗi vào `automation_logs`.
+- Gửi `employee_id` không tồn tại: nhánh `Kiểm tra hồ sơ nhân viên` dừng xử lý an toàn và ghi nhận log `Không tìm thấy nhân viên`.
