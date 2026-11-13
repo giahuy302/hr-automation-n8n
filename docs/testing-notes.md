@@ -11,3 +11,8 @@ Ghi nhận các đợt kiểm thử luồng n8n, Supabase RLS và giao diện HR
 
 - Kiểm tra lại mapping credential sau khi đồng bộ 4 file JSON trong `workflows/`.
 - Đảm bảo node gọi Supabase dùng đúng schema `public`.
+
+## Đợt 3 — Kiểm thử luồng tuyển dụng (WF1)
+
+- Nộp hồ sơ mẫu qua form n8n, kiểm tra AI chấm điểm kỹ năng theo `job_skills.weight`.
+- Xác nhận trạng thái chuyển từ `received` sang `awaiting_hr` qua Realtime.
