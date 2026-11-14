@@ -12,3 +12,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Chạy nhánh A khi chưa có ứng viên `hired` mới: nhánh `Log: không có ứng viên mới` ghi nhận bản ghi bỏ qua vào `automation_logs` và không tạo trùng hồ sơ.
 - Chuyển một ứng viên sang `hired`: nhánh A tạo đồng bộ `employees` (`EMP-xxxx`), `onboarding_tasks` (`OB-xxxx`) và `trainings` (`TRN-xxxx`) trong cùng giao dịch.
+
+## Case 2 — Chuẩn hóa gợi ý khoá học bằng AI
+
+- Kiểm tra `AI: gợi ý lộ trình đào tạo` chỉ giữ lại các `course_id` hợp lệ tồn tại trong `courses` và không trùng với khoá đã gán từ template.
+- Xác nhận bản ghi tạo thêm lưu `source = 'ai_suggested'` trong bảng `trainings`.
