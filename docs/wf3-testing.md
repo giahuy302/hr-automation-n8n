@@ -17,3 +17,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 
 - Nhập nhiều chỉ tiêu trong cùng một tuần cho cùng nhân viên trên `kpi_records`.
 - Xác nhận công thức trung bình `actual / target * 100` trong node `Tính toán tỷ lệ hoàn thành KPI` khớp với hàm `kpiRate` ở `frontend/src/derive.js`.
+
+## Case 3 — Chuẩn hóa kết quả phân tích AI
+
+- Kiểm tra node `AI phân tích phản hồi & hiệu suất` trả về đầy đủ `ai_summary` và `suggested_action`.
+- Xác nhận `Chuẩn hóa kết quả phân tích AI` xử lý đúng chuỗi JSON trước khi ghi vào bảng `feedback`.
