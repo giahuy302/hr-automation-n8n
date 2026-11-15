@@ -1,3 +1,4 @@
+// Cấu hình hằng số và nhãn hiển thị tiếng Việt cho toàn bộ HR Portal.
 // Từ điển dùng chung cho giao diện; mã trạng thái khớp bảng candidate_statuses và các ràng buộc trong DB.
 
 // Lịch Google mà WF1 đọc chỗ trống và tạo sự kiện phỏng vấn (nhúng ở trang Lịch phỏng vấn)
