@@ -17,3 +17,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Kiểm tra `AI: gợi ý lộ trình đào tạo` chỉ giữ lại các `course_id` hợp lệ tồn tại trong `courses` và không trùng với khoá đã gán từ template.
 - Xác nhận bản ghi tạo thêm lưu `source = 'ai_suggested'` trong bảng `trainings`.
+
+## Case 3 — Nhắc việc định kỳ và đồng bộ quyền công cụ (Nhánh B)
+
+- Tạo đầu việc sắp đến hạn và quá hạn: chạy `Quét tiến độ onboarding` xác nhận cập nhật `last_reminded_on` và không gửi lại trong thời gian `reminder_cooldown_days`.
+- Hoàn tất đầu việc nhóm `access`: xác nhận `employees.tools_access` chuyển từ `pending` sang `confirmed`.
