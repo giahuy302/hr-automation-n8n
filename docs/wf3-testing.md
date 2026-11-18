@@ -22,3 +22,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 
 - Kiểm tra node `AI phân tích phản hồi & hiệu suất` trả về đầy đủ `ai_summary` và `suggested_action`.
 - Xác nhận `Chuẩn hóa kết quả phân tích AI` xử lý đúng chuỗi JSON trước khi ghi vào bảng `feedback`.
+
+## Case 4 — Phản hồi không yêu cầu hỗ trợ (`support_requested = false`)
+
+- Gửi phản hồi thử nghiệm không tick yêu cầu hỗ trợ.
+- Xác nhận bản ghi `feedback` lưu thành công với trạng thái `reviewed`, không gửi email chờ HR duyệt và không tạo dòng `support_actions`.
