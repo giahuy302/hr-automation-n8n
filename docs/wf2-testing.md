@@ -22,3 +22,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Tạo đầu việc sắp đến hạn và quá hạn: chạy `Quét tiến độ onboarding` xác nhận cập nhật `last_reminded_on` và không gửi lại trong thời gian `reminder_cooldown_days`.
 - Hoàn tất đầu việc nhóm `access`: xác nhận `employees.tools_access` chuyển từ `pending` sang `confirmed`.
+
+## Case 4 — Nhân viên nộp báo cáo và tệp minh chứng (Nhánh G)
+
+- Gửi báo cáo qua `/webhook/bao-cao-task-pg` kèm tệp đính kèm: xác nhận tệp được tải lên Drive và lưu `proof_name`, `proof_url`.
+- Xác nhận đầu việc chuyển sang `submitted`, hiện trong mục `Báo cáo chờ duyệt` trên HR Portal và gửi mail mời HR duyệt.
