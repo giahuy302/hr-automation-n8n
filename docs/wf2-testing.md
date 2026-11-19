@@ -27,3 +27,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Gửi báo cáo qua `/webhook/bao-cao-task-pg` kèm tệp đính kèm: xác nhận tệp được tải lên Drive và lưu `proof_name`, `proof_url`.
 - Xác nhận đầu việc chuyển sang `submitted`, hiện trong mục `Báo cáo chờ duyệt` trên HR Portal và gửi mail mời HR duyệt.
+
+## Case 5 — Từ chối chữ ký sai hoặc thiếu minh chứng bắt buộc
+
+- Thay đổi tham số chữ ký trên URL báo cáo: node `Kiểm tra báo cáo` trả trang lỗi và không cập nhật Postgres.
+- Khi `require_proof = true` mà không đính kèm tệp/link: hệ thống yêu cầu bổ sung minh chứng thay vì chuyển sang `submitted`.
