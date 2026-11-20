@@ -16,3 +16,8 @@ Ghi nhận các đợt kiểm thử luồng n8n, Supabase RLS và giao diện HR
 
 - Nộp hồ sơ mẫu qua form n8n, kiểm tra AI chấm điểm kỹ năng theo `job_skills.weight`.
 - Xác nhận trạng thái chuyển từ `received` sang `awaiting_hr` qua Realtime.
+
+## Đợt 4 — Kiểm thử đặt lịch phỏng vấn (WF1)
+
+- Gửi 6 khung giờ trống từ Google Calendar cho ứng viên mẫu.
+- Kiểm tra trạng thái `awaiting_candidate` và nhắc lịch khi quá hạn chọn giờ.
