@@ -32,3 +32,7 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 
 - Gửi phản hồi có `support_requested = true`, kiểm tra bản ghi xuất hiện đầu danh sách Inbox với trạng thái `pending_hr`.
 - Bấm `Duyệt và tạo việc hỗ trợ` trên HR Portal: xác nhận trạng thái chuyển sang `action_open`, tạo `ACT-xxxx` hạn 3 ngày và gửi email thông báo cho nhân viên.
+
+## Case 6 — HR từ chối hỗ trợ hoặc quá hạn duyệt
+
+- Chọn `Không cần hỗ trợ` trên HR Portal (hoặc để Wait node quá hạn): xác nhận WF3 cập nhật `feedback.status = 'declined'` và không sinh việc hỗ trợ mới.
