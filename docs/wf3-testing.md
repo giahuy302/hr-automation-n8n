@@ -27,3 +27,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 
 - Gửi phản hồi thử nghiệm không tick yêu cầu hỗ trợ.
 - Xác nhận bản ghi `feedback` lưu thành công với trạng thái `reviewed`, không gửi email chờ HR duyệt và không tạo dòng `support_actions`.
+
+## Case 5 — HR duyệt và tạo việc hỗ trợ (`approve_support`)
+
+- Gửi phản hồi có `support_requested = true`, kiểm tra bản ghi xuất hiện đầu danh sách Inbox với trạng thái `pending_hr`.
+- Bấm `Duyệt và tạo việc hỗ trợ` trên HR Portal: xác nhận trạng thái chuyển sang `action_open`, tạo `ACT-xxxx` hạn 3 ngày và gửi email thông báo cho nhân viên.
