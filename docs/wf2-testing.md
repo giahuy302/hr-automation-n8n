@@ -32,3 +32,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Thay đổi tham số chữ ký trên URL báo cáo: node `Kiểm tra báo cáo` trả trang lỗi và không cập nhật Postgres.
 - Khi `require_proof = true` mà không đính kèm tệp/link: hệ thống yêu cầu bổ sung minh chứng thay vì chuyển sang `submitted`.
+
+## Case 6 — HR duyệt hoặc trả lại báo cáo đầu việc (Nhánh H)
+
+- Bấm `Duyệt` trên màn hình Onboarding: kiểm tra action `task.review` (`decision = 'approve'`) chuyển đầu việc sang `done` và ghi `completed_on`.
+- Bấm `Trả lại` kèm nhận xét: đầu việc quay về `in_progress`, lưu `hr_review = 'returned'`, `hr_note` và gửi email thông báo để nhân viên nộp lại.
