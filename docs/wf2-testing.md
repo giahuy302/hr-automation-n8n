@@ -37,3 +37,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Bấm `Duyệt` trên màn hình Onboarding: kiểm tra action `task.review` (`decision = 'approve'`) chuyển đầu việc sang `done` và ghi `completed_on`.
 - Bấm `Trả lại` kèm nhận xét: đầu việc quay về `in_progress`, lưu `hr_review = 'returned'`, `hr_note` và gửi email thông báo để nhân viên nộp lại.
+
+## Case 7 — Tự động chuyển chính thức khi hết thử việc (Nhánh C)
+
+- Đặt nhân viên thử việc đủ 90 ngày nhưng còn đầu việc chưa `done`: nhánh C giữ nguyên `probation`.
+- Hoàn tất đủ checklist và khoá học bắt buộc: chạy nhánh C xác nhận `employment_status` chuyển sang `official` và gửi mail chúc mừng.
