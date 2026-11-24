@@ -37,7 +37,7 @@ export function WeeklyBars({ data, height = 190 }) {
 }
 
 export function KpiLines({ data, names, height = 220 }) {
-  // trục dọc ôm số liệu thật, luôn thấy vạch mục tiêu 100%
+  // Biểu đồ đường KPI (WF3): trục dọc ôm số liệu thật và luôn hiển thị đường mục tiêu 100%
   const vals = data.flatMap((r) => names.map((n) => r[n])).filter((v) => v != null);
   const lo = Math.min(60, Math.floor((Math.min(...vals, 100) - 5) / 10) * 10);
   const hi = Math.max(105, Math.ceil((Math.max(...vals, 100) + 5) / 10) * 10);
