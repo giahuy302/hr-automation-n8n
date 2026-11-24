@@ -21,3 +21,8 @@ Ghi nhận các đợt kiểm thử luồng n8n, Supabase RLS và giao diện HR
 
 - Gửi 6 khung giờ trống từ Google Calendar cho ứng viên mẫu.
 - Kiểm tra trạng thái `awaiting_candidate` và nhắc lịch khi quá hạn chọn giờ.
+
+## Đợt 5 — Kiểm thử nhận việc & Onboarding (WF2)
+
+- Chuyển ứng viên sang `hired`, xác nhận WF2 tự tạo hồ sơ `employees` và danh sách `onboarding_tasks`.
+- Thử nghiệm luồng duyệt báo cáo và trả lại kèm ghi chú.
