@@ -1,3 +1,4 @@
+// Trang Onboarding & đào tạo (WF2): duyệt báo cáo đầu việc, theo dõi việc trễ hạn và hạn thử việc.
 import { useState } from 'react';
 import { BellRinging, Check, ArrowUUpLeft, Paperclip } from '@phosphor-icons/react';
 import { onboarding } from '../derive.js';
