@@ -10,3 +10,9 @@
 
 - Danh mục dùng mã 3 chữ số: `JOB-001`, `CRS-001`, `TPL-001`.
 - Bản ghi nghiệp vụ dùng mã 4 chữ số: `CAN-0001`, `EMP-0001`, `OB-0001`, `FB-0001`.
+
+## Quy tắc bảo mật RLS
+
+- Mọi bảng đều bật Row Level Security (RLS).
+- Tài khoản đăng nhập chỉ được đọc dữ liệu khi email thuộc `app_settings.hr_accounts`.
+- Thao tác ghi đơn giản đi qua hàm RPC `hr_*` để kiểm tra quyền và tính hợp lệ.
