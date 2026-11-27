@@ -7,6 +7,7 @@ import { Avatar, Btn, Card, CardHead, Dialog, Empty, PageHeader, Ring, Tag, useT
 import { daysBetween, shortDate, today, when } from '../format.js';
 import { useRemindEmployee } from './Employees.jsx';
 
+// Nhãn tooltip cho từng ô trạng thái trên bảng tiến độ checklist
 const DOT_LABEL = { done: 'xong', submitted: 'chờ duyệt', late: 'quá hạn', blocked: 'bị vướng', pending: 'đang làm' };
 
 export default function Onboarding() {
