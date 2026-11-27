@@ -24,6 +24,7 @@ export default function Onboarding() {
   const learning = trainings.filter((t) => t.status !== 'completed' && employeeById[t.emp]?.status !== 'resigned').sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const ending = people.filter((p) => p.status === 'probation').sort((a, b) => a.probationEnd.localeCompare(b.probationEnd));
 
+  // Gửi quyết định duyệt hoặc trả lại báo cáo đầu việc qua action task.review
   const review = async (t, ok, comment = '') => {
     const e = employeeById[t.emp];
     setBusy(t.id);
