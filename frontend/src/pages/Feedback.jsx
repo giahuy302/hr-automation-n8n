@@ -29,6 +29,7 @@ function useRun() {
   return [run, busy];
 }
 
+// Hộp thư phản hồi: ưu tiên đưa các phản hồi pending_hr lên đầu để HR xử lý trước
 function Inbox() {
   const { feedback, employeeById, decideFeedback } = useStore();
   const [run, busy] = useRun();
