@@ -203,6 +203,7 @@ function Kpi() {
 }
 
 const ACTION_STATE = { pending_approval: ['Chờ duyệt', 'accent'], in_progress: ['Đang làm', 'warn'], done: ['Đã xong', 'pos'], cancelled: ['Đã huỷ', 'neutral'] };
+// Danh sách việc hỗ trợ: tự đánh dấu Trễ hạn khi việc đang mở có due < today()
 function SupportActions() {
   const { actions, employeeById, setActionStatus } = useStore();
   const [run, busy] = useRun();
