@@ -97,6 +97,7 @@ function Inbox() {
 }
 
 const EMPTY_KPI = { emp: '', period: '', metric: '', target: '', actual: '', unit: '' };
+// Hộp thoại nhập/sửa KPI theo nhân viên và tuần ISO (ghi đè nếu trùng nhân viên + tuần + chỉ tiêu)
 function KpiDialog({ value, onClose, onSaved }) {
   const { employees, kpi, saveKpi } = useStore();
   const [run, busy] = useRun();
