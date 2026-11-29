@@ -5,3 +5,9 @@
 1. Chạy `database/schema.sql` trên schema `public` trống.
 2. Chạy `database/seed.sql` để nạp dữ liệu mẫu và danh mục ban đầu.
 3. Thêm email HR vào `app_settings.hr_accounts` và tạo tài khoản trong Supabase Auth.
+
+## 2. Import workflows lên n8n
+
+1. Import lần lượt 4 file JSON trong thư mục `workflows/`.
+2. Gán lại credential Postgres, Gmail và Google Calendar trên từng node.
+3. Kích hoạt webhook `api-cong-hr` và cập nhật `VITE_HR_API_URL` cho frontend.
