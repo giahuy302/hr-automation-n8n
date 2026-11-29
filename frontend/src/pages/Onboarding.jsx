@@ -21,6 +21,7 @@ export default function Onboarding() {
   const submitted = tasks.filter((t) => t.status === 'submitted').sort((a, b) => (a.submitted || '').localeCompare(b.submitted || ''));
   const late = people.flatMap((p) => p.tasks.filter((t) => t.state === 'late' || t.state === 'blocked'));
   const lateBy = people.filter((p) => p.late + p.blocked > 0).sort((a, b) => b.late + b.blocked - (a.late + a.blocked));
+  // Lọc các khoá học chưa hoàn thành của nhân viên đang làm việc để nhắc hạn
   const learning = trainings.filter((t) => t.status !== 'completed' && employeeById[t.emp]?.status !== 'resigned').sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const ending = people.filter((p) => p.status === 'probation').sort((a, b) => a.probationEnd.localeCompare(b.probationEnd));
 
