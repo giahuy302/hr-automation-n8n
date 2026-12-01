@@ -249,6 +249,7 @@ function SupportActions() {
   );
 }
 
+// Bố cục chính gồm: Hộp thư phản hồi, Bảng & biểu đồ KPI, Mức hài lòng theo chủ đề và Việc hỗ trợ
 export default function Feedback() {
   const { feedback } = useStore();
   const sat = satisfaction(feedback, TOPIC);
