@@ -26,3 +26,8 @@ Ghi nhận các đợt kiểm thử luồng n8n, Supabase RLS và giao diện HR
 
 - Chuyển ứng viên sang `hired`, xác nhận WF2 tự tạo hồ sơ `employees` và danh sách `onboarding_tasks`.
 - Thử nghiệm luồng duyệt báo cáo và trả lại kèm ghi chú.
+
+## Đợt 6 — Kiểm thử phản hồi & KPI (WF3)
+
+- Gửi phản hồi thử nghiệm, kiểm tra nhánh `approve_support` và `decline_support`.
+- Xác nhận cập nhật, chỉnh sửa và xóa bản ghi KPI trên giao diện HR Portal.
