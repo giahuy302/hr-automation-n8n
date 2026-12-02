@@ -36,3 +36,9 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 ## Case 6 — HR từ chối hỗ trợ hoặc quá hạn duyệt
 
 - Chọn `Không cần hỗ trợ` trên HR Portal (hoặc để Wait node quá hạn): xác nhận WF3 cập nhật `feedback.status = 'declined'` và không sinh việc hỗ trợ mới.
+
+## Case 7 — Thêm, sửa, xóa KPI qua Supabase RPC
+
+- Thêm mới KPI bằng nút `Nhập KPI` (`hr_save_kpi`): bảng cập nhật ngay và biểu đồ `KpiLines` vẽ lại điểm tuần mới.
+- Nhập lại cùng `(employee_id, period, metric)` xác nhận ghi đè giá trị cũ theo ràng buộc unique.
+- Sửa hoặc xóa dòng KPI (`hr_delete_kpi`): số liệu và chênh lệch so với kỳ trước cập nhật chính xác.
