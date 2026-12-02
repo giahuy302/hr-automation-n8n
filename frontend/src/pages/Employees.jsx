@@ -1,3 +1,4 @@
+// Trang Nhân viên: xem danh sách theo phòng ban, tiến độ checklist onboarding, khoá học và nhắc việc.
 import { useState } from 'react';
 import { BellRinging, MagnifyingGlass } from '@phosphor-icons/react';
 import { kpiRate, onboarding } from '../derive.js';
