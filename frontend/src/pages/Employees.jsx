@@ -11,6 +11,7 @@ export const STATE_TONE = { done: 'pos', submitted: 'accent', late: 'neg', block
 const EMPLOYMENT = { probation: ['Thử việc', 'accent'], official: ['Chính thức', 'pos'], resigned: ['Đã nghỉ', 'neutral'] };
 const TRAINING = { completed: ['Hoàn thành', 'pos'], in_progress: ['Đang học', 'neutral'], not_started: ['Chưa bắt đầu', 'neutral'] };
 
+// Hook dùng chung giữa trang Nhân viên và Onboarding để gửi nhắc việc qua cổng HR
 export function useRemindEmployee() {
   const { remindEmployee } = useStore();
   const toast = useToast();
