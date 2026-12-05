@@ -42,3 +42,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 - Thêm mới KPI bằng nút `Nhập KPI` (`hr_save_kpi`): bảng cập nhật ngay và biểu đồ `KpiLines` vẽ lại điểm tuần mới.
 - Nhập lại cùng `(employee_id, period, metric)` xác nhận ghi đè giá trị cũ theo ràng buộc unique.
 - Sửa hoặc xóa dòng KPI (`hr_delete_kpi`): số liệu và chênh lệch so với kỳ trước cập nhật chính xác.
+
+## Case 8 — Cập nhật trạng thái việc hỗ trợ (`hr_set_action_status`)
+
+- Thử đánh dấu `Xong` (`done`) và `Huỷ` (`cancelled`) kèm ghi chú trên mục việc hỗ trợ đang mở.
+- Xác nhận trạng thái lưu xuống Postgres (không gửi email lại cho nhân viên) và tự động xếp xuống cuối danh sách.
