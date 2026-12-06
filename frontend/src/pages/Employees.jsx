@@ -25,6 +25,7 @@ export function useRemindEmployee() {
   return [remind, busy];
 }
 
+// Ngăn kéo chi tiết nhân viên: hiển thị thử việc, KPI gần nhất, checklist và đào tạo
 function Profile({ e }) {
   const { jobById, kpi, trainings, courseById } = useStore();
   const [remind, busy] = useRemindEmployee();
