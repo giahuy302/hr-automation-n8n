@@ -18,3 +18,8 @@ Tài liệu tóm tắt các luồng tích hợp giữa HR Portal và n8n.
 - Supabase Project URL & Publishable Key (frontend)
 - Postgres connection string cho n8n
 - Google Calendar & Gmail OAuth2 cho lịch phỏng vấn và gửi mail
+
+## Lưu ý xử lý lỗi phía client
+
+- Khi webhook n8n trả về `ok: false`, `callApi` hiển thị trực tiếp `body.message` lên giao diện.
+- Nếu mất kết nối mạng, hiển thị thông báo kiểm tra lại đường truyền tới n8n.
