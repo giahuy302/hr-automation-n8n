@@ -11,3 +11,13 @@
 1. Import lần lượt 4 file JSON trong thư mục `workflows/`.
 2. Gán lại credential Postgres, Gmail và Google Calendar trên từng node.
 3. Kích hoạt webhook `api-cong-hr` và cập nhật `VITE_HR_API_URL` cho frontend.
+
+## 3. Build & chạy frontend HR Portal
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+Kiểm tra thư mục `frontend/dist` sau khi build trước khi đưa lên hosting tĩnh.
