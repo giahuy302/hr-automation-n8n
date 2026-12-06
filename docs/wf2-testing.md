@@ -42,3 +42,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Đặt nhân viên thử việc đủ 90 ngày nhưng còn đầu việc chưa `done`: nhánh C giữ nguyên `probation`.
 - Hoàn tất đủ checklist và khoá học bắt buộc: chạy nhánh C xác nhận `employment_status` chuyển sang `official` và gửi mail chúc mừng.
+
+## Case 8 — Giao diện duyệt báo cáo & trả lại trên trang Onboarding
+
+- Kiểm tra danh sách `Báo cáo chờ duyệt` sắp xếp theo `submitted_at` và hiển thị liên kết tệp minh chứng (`proofUrl`).
+- Mở hộp thoại `Trả lại`: nút `Gửi nhận xét` chỉ bật khi đã nhập nội dung nhận xét cho nhân viên.
