@@ -52,3 +52,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 
 - Kiểm tra `SatisfactionArea` tính trung bình thang 1–5 theo từng tuần ISO và bỏ qua phản hồi chưa có điểm.
 - Kiểm tra thanh tiến độ chủ đề phản hồi sắp xếp giảm dần theo số lượng (`TOPIC` trong `constants.js`).
+
+## Case 10 — Chuẩn hóa tuần ISO và ngày theo giờ Việt Nam (UTC+7)
+
+- Đối chiếu `isoWeek`, `shortDate` và `today` trong `frontend/src/format.js` khi máy client đặt múi giờ khác UTC+7.
+- Xác nhận nhãn tuần `YYYY-Www` và kiểm tra trễ hạn `due < today()` nhất quán với dữ liệu Postgres.
