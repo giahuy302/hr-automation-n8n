@@ -47,3 +47,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 
 - Thử đánh dấu `Xong` (`done`) và `Huỷ` (`cancelled`) kèm ghi chú trên mục việc hỗ trợ đang mở.
 - Xác nhận trạng thái lưu xuống Postgres (không gửi email lại cho nhân viên) và tự động xếp xuống cuối danh sách.
+
+## Case 9 — Biểu đồ mức hài lòng và thống kê chủ đề
+
+- Kiểm tra `SatisfactionArea` tính trung bình thang 1–5 theo từng tuần ISO và bỏ qua phản hồi chưa có điểm.
+- Kiểm tra thanh tiến độ chủ đề phản hồi sắp xếp giảm dần theo số lượng (`TOPIC` trong `constants.js`).
