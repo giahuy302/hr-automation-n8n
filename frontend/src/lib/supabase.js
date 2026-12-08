@@ -1,3 +1,4 @@
+// Khởi tạo Supabase client dùng chung cho Auth, RPC và Realtime.
 import { createClient } from '@supabase/supabase-js';
 
 // Khóa publishable là khóa công khai: quyền đọc/ghi thật do RLS và danh sách hr_accounts trong DB quyết định.
