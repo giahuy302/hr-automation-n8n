@@ -47,3 +47,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Kiểm tra danh sách `Báo cáo chờ duyệt` sắp xếp theo `submitted_at` và hiển thị liên kết tệp minh chứng (`proofUrl`).
 - Mở hộp thoại `Trả lại`: nút `Gửi nhận xét` chỉ bật khi đã nhập nội dung nhận xét cho nhân viên.
+
+## Case 9 — Nhắc việc thủ công từ trang Onboarding và Nhân viên
+
+- Bấm nút `Nhắc` trên thẻ `Việc quá hạn` hoặc trong ngăn kéo hồ sơ nhân viên (`useRemindEmployee`).
+- Xác nhận `employee.remind` kích hoạt nhánh nhắc việc của WF2 và hiển thị toast kết quả trên giao diện.
