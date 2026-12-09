@@ -43,3 +43,9 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 - Khi HR duyệt (`approve_support`), node `Tạo hành động hỗ trợ (PG)` sinh bản ghi `ACT-xxxx` trong `support_actions` với hạn mặc định 3 ngày và chuyển phản hồi sang `action_open`.
 - Node `Soạn email thông báo nhân viên` và `Gửi thông báo hỗ trợ cho nhân viên` gửi email phản hồi bước tiếp theo, sau đó ghi `automation_logs`.
 - Nếu HR từ chối (`decline_support`) hoặc quá hạn, node `Ghi nhận HR từ chối hoặc quá hạn (PG)` cập nhật trạng thái `declined`.
+
+## 9. Ràng buộc dữ liệu trong Postgres
+
+- `kpi_records`: `period` khớp biểu thức `^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$`, `target > 0`, `actual >= 0`, duy nhất theo `(employee_id, period, metric)`.
+- `feedback`: `satisfaction` từ 1 đến 5, `topic` thuộc 6 nhóm chuẩn, `status` thuộc `pending_hr | reviewed | action_open | declined`.
+- `support_actions`: trạng thái `done` bắt buộc có `completed_at`.
