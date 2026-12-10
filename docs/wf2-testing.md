@@ -52,3 +52,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Bấm nút `Nhắc` trên thẻ `Việc quá hạn` hoặc trong ngăn kéo hồ sơ nhân viên (`useRemindEmployee`).
 - Xác nhận `employee.remind` kích hoạt nhánh nhắc việc của WF2 và hiển thị toast kết quả trên giao diện.
+
+## Case 10 — Lọc phòng ban, tìm kiếm và theo dõi thử việc trên trang Nhân viên
+
+- Thử lọc theo phòng ban và tìm theo tên trên `frontend/src/pages/Employees.jsx`: thẻ nhân viên cập nhật đúng trạng thái trễ/vướng/đúng tiến độ.
+- Đối chiếu số ngày thử việc còn lại (`daysBetween`) và tiến độ checklist với dữ liệu trong Postgres.
