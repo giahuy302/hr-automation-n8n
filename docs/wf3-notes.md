@@ -49,3 +49,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 - `kpi_records`: `period` khớp biểu thức `^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$`, `target > 0`, `actual >= 0`, duy nhất theo `(employee_id, period, metric)`.
 - `feedback`: `satisfaction` từ 1 đến 5, `topic` thuộc 6 nhóm chuẩn, `status` thuộc `pending_hr | reviewed | action_open | declined`.
 - `support_actions`: trạng thái `done` bắt buộc có `completed_at`.
+
+## 10. Theo dõi nhật ký tự động (`automation_logs`)
+
+- Mọi bước lỗi hoặc hoàn tất của WF3 đều ghi vào `automation_logs` với `workflow = 'WF3'` kèm `n8n_execution_id`.
+- Khi phản hồi không tự chuyển trạng thái sau khi HR duyệt, kiểm tra log `WF3` và execution tương ứng trên n8n.
