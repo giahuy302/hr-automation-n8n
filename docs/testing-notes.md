@@ -31,3 +31,7 @@ Ghi nhận các đợt kiểm thử luồng n8n, Supabase RLS và giao diện HR
 
 - Gửi phản hồi thử nghiệm, kiểm tra nhánh `approve_support` và `decline_support`.
 - Xác nhận cập nhật, chỉnh sửa và xóa bản ghi KPI trên giao diện HR Portal.
+
+## Đợt 7 — Rà soát phân quyền HR
+
+- Thử đăng nhập bằng tài khoản không nằm trong `app_settings.hr_accounts`: hệ thống tự đăng xuất và báo không có quyền.
