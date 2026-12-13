@@ -45,3 +45,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 
 - Các tham số `webhook_base`, `link_secret`, `hr_notify_email`, `wf2_dry_run`, `wf2_send_to_real_email`, `demo_email` điều chỉnh trực tiếp trong `app_settings`.
 - Các ngưỡng nghiệp vụ gồm `probation_days`, `reminder_warn_days`, `reminder_cooldown_days`, `blocked_cooldown_days`, `proof_drive_folder_id`, `require_proof` và `training_ai`.
+
+## 8. Theo dõi nhật ký tự động (`automation_logs`)
+
+- Cả 5 nhánh chính (`A`, `B`, `C`, `G`, `H`) đều ghi trạng thái chạy và lỗi về `automation_logs` với `workflow = 'WF2'`.
+- Khi kiểm tra lỗi không gửi email hoặc không duyệt được đầu việc, đối chiếu cột `action`, `detail` và `n8n_execution_id` tương ứng.
