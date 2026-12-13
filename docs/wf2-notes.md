@@ -40,3 +40,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 - `employees`: `probation_end` là cột sinh tự động (`start_date + 90`), `employment_status` thuộc `probation | official | resigned`, `tools_access` thuộc `pending | confirmed`.
 - `onboarding_tasks`: khi `status = 'done'` bắt buộc có `completed_on`; `hr_review` nhận `approved` hoặc `returned`.
 - `trainings`: duy nhất theo `(employee_id, course_id)` và khi `status = 'completed'` bắt buộc có `completed_on`.
+
+## 7. Cấu hình vận hành qua `app_settings`
+
+- Các tham số `webhook_base`, `link_secret`, `hr_notify_email`, `wf2_dry_run`, `wf2_send_to_real_email`, `demo_email` điều chỉnh trực tiếp trong `app_settings`.
+- Các ngưỡng nghiệp vụ gồm `probation_days`, `reminder_warn_days`, `reminder_cooldown_days`, `blocked_cooldown_days`, `proof_drive_folder_id`, `require_proof` và `training_ai`.
