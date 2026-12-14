@@ -25,3 +25,4 @@ Low-code/No-code & Automation — Hệ thống tự động hóa nhân sự cho 
 - [Hướng dẫn triển khai](docs/deployment.md)
 
 - [Ghi chú WF3 — Phản hồi & Hiệu suất](docs/wf3-notes.md)
+- [Kiểm thử WF3 — Phản hồi & Hiệu suất](docs/wf3-testing.md)
