@@ -54,3 +54,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 
 - Mọi bước lỗi hoặc hoàn tất của WF3 đều ghi vào `automation_logs` với `workflow = 'WF3'` kèm `n8n_execution_id`.
 - Khi phản hồi không tự chuyển trạng thái sau khi HR duyệt, kiểm tra log `WF3` và execution tương ứng trên n8n.
+
+## Tài liệu liên quan
+
+- [Nhật ký kiểm thử WF3](wf3-testing.md)
+- [Ghi chú API & Webhook](api-notes.md)
