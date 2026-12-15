@@ -16,3 +16,10 @@ Low-code/No-code & Automation — Hệ thống tự động hóa nhân sự cho 
 | WF2 | Onboarding (`wf2-onboarding.json`) | Tạo checklist, nhắc việc và duyệt báo cáo |
 | WF3 | Phản hồi & Hiệu suất (`wf3-phan-hoi-hieu-suat.json`) | Thu nhận phản hồi và tổng hợp KPI |
 | API | Cổng HR (`api-cong-hr.json`) | Webhook cầu nối cho giao diện HR Portal |
+
+## Tài liệu liên quan
+
+- [Phân công & quy ước commit](docs/phan-cong.md)
+- [Ghi chú API & Webhook](docs/api-notes.md)
+- [Ghi chú Database](docs/database-notes.md)
+- [Hướng dẫn triển khai](docs/deployment.md)
