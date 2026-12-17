@@ -4,3 +4,8 @@
 
 - Đảm bảo mỗi vị trí tuyển dụng (`jobs`) đang mở đều có bộ `onboarding_templates` tương ứng.
 - Kiểm tra danh mục `courses` đang `active` để AI gợi ý đúng khoá học phù hợp.
+
+## Kiểm tra webhook & kết nối dịch vụ
+
+- Xác nhận `workflow` `wf2-onboarding` ở trạng thái active trên n8n để các trigger lịch (`08:00`, `08:30`, `09:00`) hoạt động đúng giờ.
+- Kiểm tra lại đường dẫn `/webhook/bao-cao-task-pg` và `/webhook/hr-duyet-pg` khớp với `app_settings.webhook_base`.
