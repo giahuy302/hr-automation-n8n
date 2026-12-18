@@ -59,3 +59,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf3-phan-hoi-hieu-suat.
 
 - [Nhật ký kiểm thử WF3](wf3-testing.md)
 - [Ghi chú API & Webhook](api-notes.md)
+
+## 11. Checklist trước khi demo WF3
+
+- Xác nhận workflow `wf3-phan-hoi-hieu-suat` đang ở trạng thái active trên n8n.
+- Kiểm tra sẵn dữ liệu KPI ít nhất 2–3 tuần để biểu đồ `KpiLines` hiển thị rõ xu hướng so với kỳ trước.
