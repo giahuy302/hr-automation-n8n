@@ -50,3 +50,9 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 
 - Cả 5 nhánh chính (`A`, `B`, `C`, `G`, `H`) đều ghi trạng thái chạy và lỗi về `automation_logs` với `workflow = 'WF2'`.
 - Khi kiểm tra lỗi không gửi email hoặc không duyệt được đầu việc, đối chiếu cột `action`, `detail` và `n8n_execution_id` tương ứng.
+
+## Tài liệu liên quan
+
+- [Nhật ký kiểm thử WF2](wf2-testing.md)
+- [Checklist vận hành WF2](wf2-checklist.md)
+- [Ghi chú API & Webhook](api-notes.md)
