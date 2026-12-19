@@ -9,3 +9,8 @@
 
 - Xác nhận `workflow` `wf2-onboarding` ở trạng thái active trên n8n để các trigger lịch (`08:00`, `08:30`, `09:00`) hoạt động đúng giờ.
 - Kiểm tra lại đường dẫn `/webhook/bao-cao-task-pg` và `/webhook/hr-duyet-pg` khớp với `app_settings.webhook_base`.
+
+## Kiểm tra trước khi demo
+
+- Chuẩn bị sẵn ít nhất 1 đầu việc ở trạng thái `submitted` có tệp minh chứng để thử duyệt trên màn hình Onboarding.
+- Chuẩn bị sẵn 1 nhân viên có đầu việc quá hạn để minh hoạ thẻ `Việc quá hạn` và nút `Nhắc`.
