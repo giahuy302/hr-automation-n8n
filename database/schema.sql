@@ -568,3 +568,260 @@ returns void language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_hr() then
     raise exception 'Tài khoản này không có quyền vào cổng HR.' using errcode = '42501';
+  end if;
+end $$;
+
+-- Đánh dấu đã phỏng vấn: interview_scheduled → interviewed, buổi phỏng vấn chuyển completed
+create or replace function public.hr_mark_interviewed(p_candidate_id text, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_status text;
+begin
+  perform public.hr_guard();
+  select status into v_status from public.candidates where candidate_id = p_candidate_id for update;
+  if v_status is null then raise exception 'Không tìm thấy hồ sơ %.', p_candidate_id; end if;
+  if v_status <> 'interview_scheduled' then
+    raise exception 'Hồ sơ % đang ở trạng thái %, chưa đánh dấu đã phỏng vấn được.', p_candidate_id, v_status;
+  end if;
+  perform pg_catalog.set_config('app.actor', 'hr', true);
+  update public.candidates
+     set status = 'interviewed',
+         hr_note = case when nullif(btrim(p_note), '') is null then hr_note else concat_ws(E'\n', hr_note, btrim(p_note)) end
+   where candidate_id = p_candidate_id;
+  update public.interviews set status = 'completed' where candidate_id = p_candidate_id and status = 'scheduled';
+  return jsonb_build_object('candidate_id', p_candidate_id, 'status', 'interviewed');
+end $$;
+
+-- Mở lại hồ sơ đã đóng: rejected / withdrawn → on_hold (không gửi gì cho ứng viên)
+create or replace function public.hr_reopen_candidate(p_candidate_id text, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v public.candidates%rowtype;
+begin
+  perform public.hr_guard();
+  select * into v from public.candidates where candidate_id = p_candidate_id for update;
+  if v.candidate_id is null then raise exception 'Không tìm thấy hồ sơ %.', p_candidate_id; end if;
+  if v.status not in ('rejected', 'withdrawn') then
+    raise exception 'Chỉ mở lại được hồ sơ đã đóng (hồ sơ % đang ở trạng thái %).', p_candidate_id, v.status;
+  end if;
+  if exists (select 1 from public.candidates x where lower(x.email) = lower(v.email) and x.job_id = v.job_id
+             and x.candidate_id <> v.candidate_id and x.status not in ('rejected', 'withdrawn')) then
+    raise exception 'Ứng viên này đã có một hồ sơ khác đang xử lý cho cùng vị trí.';
+  end if;
+  perform pg_catalog.set_config('app.actor', 'hr', true);
+  update public.candidates
+     set status = 'on_hold',
+         hr_note = case when nullif(btrim(p_note), '') is null then hr_note else concat_ws(E'\n', hr_note, btrim(p_note)) end
+   where candidate_id = p_candidate_id;
+  return jsonb_build_object('candidate_id', p_candidate_id, 'status', 'on_hold');
+end $$;
+
+-- Lưu cài đặt: chỉ các khóa trong danh sách, kiểm tra kiểu và khoảng giá trị
+create or replace function public.hr_save_settings(p_values jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  k text; v jsonb; n numeric; saved text[] := '{}';
+  int_keys jsonb := '{"priority_score":[0,100],"hr_review_hours":[1,168],"candidate_choice_hours":[1,168],
+                      "interview_minutes":[15,180],"reminder_warn_days":[0,30],"reminder_cooldown_days":[0,30],
+                      "blocked_cooldown_days":[0,30]}';
+begin
+  perform public.hr_guard();
+  if jsonb_typeof(p_values) <> 'object' then raise exception 'Dữ liệu cài đặt không hợp lệ.'; end if;
+  for k, v in select * from jsonb_each(p_values) loop
+    if int_keys ? k then
+      if jsonb_typeof(v) <> 'number' then raise exception 'Giá trị % phải là số.', k; end if;
+      n := v::text::numeric;
+      if n <> trunc(n) or n < (int_keys -> k ->> 0)::numeric or n > (int_keys -> k ->> 1)::numeric then
+        raise exception 'Giá trị % phải là số nguyên từ % đến %.', k, int_keys -> k ->> 0, int_keys -> k ->> 1;
+      end if;
+    elsif k = 'hr_notify_email' then
+      if jsonb_typeof(v) <> 'string' or (v #>> '{}') !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Email nhận thông báo không hợp lệ.'; end if;
+    elsif k = 'interview_slots' then
+      if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) not between 1 and 12
+         or exists (select 1 from jsonb_array_elements(v) e where jsonb_typeof(e) <> 'string' or (e #>> '{}') !~ '^([01]\d|2[0-3]):[0-5]\d$') then
+        raise exception 'Khung giờ phỏng vấn phải là 1–12 giờ dạng HH:MM.';
+      end if;
+      select jsonb_agg(distinct e order by e) into v from jsonb_array_elements(v) e;
+    elsif k = 'interview_window_days' then
+      if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) <> 2
+         or jsonb_typeof(v -> 0) <> 'number' or jsonb_typeof(v -> 1) <> 'number'
+         or (v ->> 0)::numeric < 1 or (v ->> 1)::numeric > 60 or (v ->> 0)::numeric > (v ->> 1)::numeric then
+        raise exception 'Khoảng ngày đề xuất phải là [từ, đến] với 1 ≤ từ ≤ đến ≤ 60.';
+      end if;
+    elsif k in ('require_proof', 'training_ai', 'auto_review_calendar') then
+      if jsonb_typeof(v) <> 'boolean' then raise exception 'Giá trị % phải là bật/tắt.', k; end if;
+    else
+      raise exception 'Không sửa được cài đặt "%" từ giao diện.', k;
+    end if;
+    update public.app_settings set value = v where key = k;
+    if not found then raise exception 'Chưa có cài đặt "%".', k; end if;
+    saved := saved || k;
+  end loop;
+  return jsonb_build_object('saved', to_jsonb(saved));
+end $$;
+
+-- Tạo hoặc sửa vị trí; kỹ năng (rubric AI) thay theo thứ tự truyền vào.
+-- Vị trí mới có thể chép checklist onboarding từ một vị trí có sẵn.
+create or replace function public.hr_save_job(
+  p_job_id text, p_title text, p_department text, p_headcount integer, p_description text,
+  p_hiring_manager text, p_skills text[], p_copy_templates_from text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_id text; v_skills text[];
+begin
+  perform public.hr_guard();
+  if nullif(btrim(p_title), '') is null or nullif(btrim(p_department), '') is null then
+    raise exception 'Cần nhập tên vị trí và phòng ban.';
+  end if;
+  if p_headcount is null or p_headcount < 1 then raise exception 'Số lượng cần tuyển phải từ 1.'; end if;
+  select array_agg(s order by o) into v_skills
+    from (select distinct on (lower(btrim(x))) btrim(x) as s, o from unnest(p_skills) with ordinality u(x, o)
+          where nullif(btrim(x), '') is not null order by lower(btrim(x)), o) d;
+  if coalesce(array_length(v_skills, 1), 0) < 2 or array_length(v_skills, 1) > 10 then
+    raise exception 'Cần 2–10 kỹ năng để AI chấm CV.';
+  end if;
+  if p_job_id is null then
+    insert into public.jobs (title, department, headcount, description, hiring_manager)
+    values (btrim(p_title), btrim(p_department), p_headcount, nullif(btrim(p_description), ''), nullif(btrim(p_hiring_manager), ''))
+    returning job_id into v_id;
+    if p_copy_templates_from is not null then
+      insert into public.onboarding_templates (job_id, task_name, category, owner_role, due_offset_days, course_id, required)
+      select v_id, t.task_name, t.category, t.owner_role, t.due_offset_days, t.course_id, t.required
+        from public.onboarding_templates t where t.job_id = p_copy_templates_from and t.status = 'active'
+       order by t.due_offset_days, t.template_id;
+    end if;
+  else
+    update public.jobs
+       set title = btrim(p_title), department = btrim(p_department), headcount = p_headcount,
+           description = nullif(btrim(p_description), ''), hiring_manager = nullif(btrim(p_hiring_manager), '')
+     where job_id = p_job_id
+    returning job_id into v_id;
+    if v_id is null then raise exception 'Không tìm thấy vị trí %.', p_job_id; end if;
+    delete from public.job_skills where job_id = v_id;
+  end if;
+  insert into public.job_skills (job_id, position, skill)
+  select v_id, o, s from unnest(v_skills) with ordinality u(s, o);
+  return jsonb_build_object('job_id', v_id, 'skills', to_jsonb(v_skills));
+end $$;
+
+create or replace function public.hr_set_job_status(p_job_id text, p_status text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.hr_guard();
+  if p_status not in ('open', 'paused', 'closed') then raise exception 'Trạng thái vị trí không hợp lệ.'; end if;
+  update public.jobs set status = p_status where job_id = p_job_id;
+  if not found then raise exception 'Không tìm thấy vị trí %.', p_job_id; end if;
+  return jsonb_build_object('job_id', p_job_id, 'status', p_status);
+end $$;
+
+-- Nhập hoặc sửa KPI (một chỉ tiêu / nhân viên / tuần)
+create or replace function public.hr_save_kpi(
+  p_employee_id text, p_period text, p_metric text, p_target numeric, p_actual numeric, p_unit text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_id bigint;
+begin
+  perform public.hr_guard();
+  if nullif(btrim(p_metric), '') is null or nullif(btrim(p_unit), '') is null then raise exception 'Cần nhập tên chỉ tiêu và đơn vị.'; end if;
+  if upper(btrim(coalesce(p_period, ''))) !~ '^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$' then raise exception 'Kỳ phải là tuần ISO, ví dụ 2026-W43.'; end if;
+  if p_target is null or p_target <= 0 or p_actual is null or p_actual < 0 then raise exception 'Mục tiêu phải lớn hơn 0 và kết quả không âm.'; end if;
+  insert into public.kpi_records (employee_id, period, metric, target, actual, unit, source)
+  values (p_employee_id, upper(btrim(p_period)), btrim(p_metric), p_target, p_actual, btrim(p_unit), 'hr_portal')
+  on conflict (employee_id, period, metric) do update
+     set target = excluded.target, actual = excluded.actual, unit = excluded.unit, source = 'hr_portal', recorded_on = current_date
+  returning kpi_id into v_id;
+  return jsonb_build_object('kpi_id', v_id);
+end $$;
+
+create or replace function public.hr_delete_kpi(p_kpi_id bigint)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.hr_guard();
+  delete from public.kpi_records where kpi_id = p_kpi_id;
+  if not found then raise exception 'Không tìm thấy dòng KPI %.', p_kpi_id; end if;
+  return jsonb_build_object('deleted', p_kpi_id);
+end $$;
+
+-- Cập nhật tiến độ việc hỗ trợ (WF3 tạo ở trạng thái in_progress)
+create or replace function public.hr_set_action_status(p_action_id text, p_status text, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.hr_guard();
+  if p_status not in ('in_progress', 'done', 'cancelled') then raise exception 'Trạng thái việc hỗ trợ không hợp lệ.'; end if;
+  update public.support_actions
+     set status = p_status,
+         completed_at = case when p_status = 'done' then coalesce(completed_at, now()) else null end,
+         note = case when nullif(btrim(p_note), '') is null then note else concat_ws(E'\n', note, btrim(p_note)) end
+   where action_id = p_action_id;
+  if not found then raise exception 'Không tìm thấy việc hỗ trợ %.', p_action_id; end if;
+  return jsonb_build_object('action_id', p_action_id, 'status', p_status);
+end $$;
+
+-- Checklist onboarding mẫu của từng vị trí (WF2 dựa vào đây để tạo đầu việc cho nhân viên mới)
+create or replace function public.hr_save_template(
+  p_template_id text, p_job_id text, p_task_name text, p_category text, p_owner_role text,
+  p_due_offset_days integer, p_course_id text default null, p_required boolean default true)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_id text;
+begin
+  perform public.hr_guard();
+  if nullif(btrim(p_task_name), '') is null then raise exception 'Cần nhập tên đầu việc.'; end if;
+  if p_category not in ('paperwork', 'access', 'social', 'training', 'practice', 'review') then raise exception 'Nhóm đầu việc không hợp lệ.'; end if;
+  if p_owner_role not in ('hr', 'it', 'employee', 'buddy', 'manager') then raise exception 'Người phụ trách không hợp lệ.'; end if;
+  if p_due_offset_days is null or p_due_offset_days not between -30 and 365 then raise exception 'Hạn phải từ -30 đến 365 ngày so với ngày bắt đầu.'; end if;
+  if p_course_id is not null and not exists (select 1 from public.courses c where c.course_id = p_course_id and c.status = 'active') then
+    raise exception 'Khoá học % không tồn tại hoặc đã ngừng.', p_course_id;
+  end if;
+  if p_template_id is null then
+    if not exists (select 1 from public.jobs j where j.job_id = p_job_id) then raise exception 'Không tìm thấy vị trí %.', p_job_id; end if;
+    insert into public.onboarding_templates (job_id, task_name, category, owner_role, due_offset_days, course_id, required)
+    values (p_job_id, btrim(p_task_name), p_category, p_owner_role, p_due_offset_days, p_course_id, coalesce(p_required, true))
+    returning template_id into v_id;
+  else
+    update public.onboarding_templates
+       set task_name = btrim(p_task_name), category = p_category, owner_role = p_owner_role,
+           due_offset_days = p_due_offset_days, course_id = p_course_id, required = coalesce(p_required, true), status = 'active'
+     where template_id = p_template_id
+    returning template_id into v_id;
+    if v_id is null then raise exception 'Không tìm thấy đầu việc mẫu %.', p_template_id; end if;
+  end if;
+  return jsonb_build_object('template_id', v_id);
+end $$;
+
+-- Ngừng dùng một đầu việc mẫu (không xoá, để các đầu việc đã giao vẫn giữ nguồn gốc)
+create or replace function public.hr_retire_template(p_template_id text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.hr_guard();
+  update public.onboarding_templates set status = 'retired' where template_id = p_template_id;
+  if not found then raise exception 'Không tìm thấy đầu việc mẫu %.', p_template_id; end if;
+  return jsonb_build_object('template_id', p_template_id, 'status', 'retired');
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 11. Báo cho giao diện biết dữ liệu vừa đổi: backend nghe kênh này, web hỏi backend rồi tự tải lại
+-- ---------------------------------------------------------------------------
+create or replace function public.notify_change()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  perform pg_catalog.pg_notify('data_changed', tg_table_name);
+  return null;
+end $$;
+do $$
+declare t text;
+begin
+  foreach t in array array['candidates', 'cv_analyses', 'interviews', 'candidate_events', 'employees', 'onboarding_tasks',
+    'trainings', 'kpi_records', 'feedback', 'support_actions', 'jobs', 'app_settings', 'automation_logs']
+  loop
+    execute format('create trigger %I after insert or update or delete on public.%I for each statement execute function public.notify_change()', t || '_changed', t);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 12. Tài khoản của backend: đọc, thêm, sửa, xoá dòng; không đổi được cấu trúc, không xoá được bảng
+-- ---------------------------------------------------------------------------
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'hr_api') then create role hr_api login; end if;
+end $$;
+revoke all on schema public from public;
+grant usage on schema public to hr_api;
+grant select, insert, update, delete on all tables in schema public to hr_api;
+grant usage, select on all sequences in schema public to hr_api;
+revoke insert, update, delete on public.hr_users from hr_api;
+grant update (last_login_at) on public.hr_users to hr_api;
