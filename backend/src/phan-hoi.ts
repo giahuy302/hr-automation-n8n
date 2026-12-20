@@ -20,3 +20,15 @@ async function feedbackOf(tx: Tx, id: string): Promise<Row> {
   return f;
 }
 
+// ================= Dành cho n8n =================
+export const phanHoi = new Hono();
+
+// Nhân viên chưa gửi phản hồi tuần này, mỗi người một link riêng
+phanHoi.get('/feedback/pending', async (c) => {
+  const s = await getSettings(), period = weekVN();
+  const rows = await sql`select e.employee_id, e.full_name, e.email from public.employees e where e.employment_status <> 'resigned'
+                           and not exists (select 1 from public.feedback f where f.employee_id = e.employee_id and f.period = ${period}) order by e.employee_id`;
+  const employees = await Promise.all(rows.map(async (e) => ({ employee_id: e.employee_id, full_name: e.full_name, mail_to: mailTo(s, e.email), period,
+    url: await publicLink(s, 'phan-hoi-tuan', { t: e.employee_id, p: period }, `phan-hoi|${e.employee_id}|${period}`) })));
+  return c.json({ ok: true, period, count: employees.length, employees });
+});
