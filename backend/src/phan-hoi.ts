@@ -32,3 +32,22 @@ phanHoi.get('/feedback/pending', async (c) => {
     url: await publicLink(s, 'phan-hoi-tuan', { t: e.employee_id, p: period }, `phan-hoi|${e.employee_id}|${period}`) })));
   return c.json({ ok: true, period, count: employees.length, employees });
 });
+// Số liệu tuần trước cho báo cáo gửi HR: backend tính, AI chỉ viết nhận xét
+phanHoi.get('/feedback/weekly-report', async (c) => {
+  const s = await getSettings(), today = todayVN(), period = weekVN(addDays(today, -7)), before = weekVN(addDays(today, -14));
+  const [f] = await sql`
+    select count(*) filter (where period = ${period})::int as received, (avg(satisfaction) filter (where period = ${period}))::float as satisfaction,
+           (avg(satisfaction) filter (where period = ${before}))::float as satisfaction_before, count(*) filter (where status = 'pending_hr')::int as pending_hr from public.feedback`;
+  const topics = await sql`select topic, count(*)::int as count, avg(satisfaction)::float as satisfaction from public.feedback where period = ${period} group by topic order by count(*) desc, topic`;
+  const concerns = await sql`select e.full_name, f.satisfaction, coalesce(f.ai_summary, f.message) as summary from public.feedback f join public.employees e using (employee_id)
+                              where f.period = ${period} and f.satisfaction <= 3 order by f.satisfaction, f.feedback_id limit 8`;
+  const kpi = await sql`select e.employee_id, e.full_name, j.department, round(avg(k.actual / k.target * 100))::int as rate from public.kpi_records k join public.employees e using (employee_id)
+                          join public.jobs j on j.job_id = e.job_id where k.period = ${period} group by e.employee_id, e.full_name, j.department order by rate`;
+  const [a] = await sql`select count(*)::int as open, count(*) filter (where due_on < ${today})::int as late from public.support_actions where status = 'in_progress'`;
+  const tron = (n: number | null) => n === null ? null : Math.round(n * 10) / 10;
+  return c.json({ ok: true, period, received: f.received, satisfaction: tron(f.satisfaction), satisfaction_before: tron(f.satisfaction_before), pending_hr: f.pending_hr,
+    topics: topics.map((t) => ({ label: TOPICS[t.topic], count: t.count, satisfaction: tron(t.satisfaction) })), concerns,
+    kpi_avg: kpi.length ? Math.round(kpi.reduce((n: number, k: Row) => n + k.rate, 0) / kpi.length) : null, kpi_low: kpi.filter((k) => k.rate < 70), actions_open: a.open, actions_late: a.late,
+    hr_email: s.hr_notify_email, portal_url: portalLink(s, 'phan-hoi') });
+});
+phanHoi.get('/feedback/:id', async (c) => {
