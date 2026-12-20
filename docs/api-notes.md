@@ -23,3 +23,7 @@ Tài liệu tóm tắt các luồng tích hợp giữa HR Portal và n8n.
 
 - Khi webhook n8n trả về `ok: false`, `callApi` hiển thị trực tiếp `body.message` lên giao diện.
 - Nếu mất kết nối mạng, hiển thị thông báo kiểm tra lại đường truyền tới n8n.
+
+## Kiểm tra phiên bản workflow
+
+- Giao diện HR Portal gọi trực tiếp webhook đang active trên n8n cloud; cần lưu và publish sau khi chỉnh sửa node.
