@@ -292,3 +292,279 @@ comment on column public.trainings.benefit_vnd is 'Lợi ích quy đổi ra ti�
 -- ---------------------------------------------------------------------------
 -- 4. Hiệu suất: KPI, phản hồi, hành động hỗ trợ
 -- ---------------------------------------------------------------------------
+create table public.kpi_records (
+  kpi_id       bigint generated always as identity primary key,
+  employee_id  text not null references public.employees (employee_id) on delete cascade,
+  period       text not null check (period ~ '^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$'),
+  metric       text not null,
+  target       numeric(10, 2) not null check (target > 0),
+  actual       numeric(10, 2) not null check (actual >= 0),
+  unit         text not null,
+  source       text,
+  recorded_on  date not null default current_date,
+  unique (employee_id, period, metric)
+);
+comment on column public.kpi_records.period is 'Tuần ISO, ví dụ 2026-W40.';
+
+create sequence public.feedback_code_seq;
+create table public.feedback (
+  feedback_id        text primary key default 'FB-' || lpad(nextval('public.feedback_code_seq')::text, 4, '0'),
+  legacy_id          text unique,
+  employee_id        text not null references public.employees (employee_id) on delete cascade,
+  period             text not null check (period ~ '^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$'),
+  submitted_on       date not null default current_date,
+  satisfaction       smallint check (satisfaction between 1 and 5),
+  message            text not null,
+  support_requested  boolean not null default false,
+  topic              text not null default 'other' check (topic in ('training', 'tools', 'workload', 'schedule', 'environment', 'other')),
+  ai_summary         text,
+  suggested_action   text,
+  status             text not null default 'pending_hr' check (status in ('pending_hr', 'reviewed', 'action_open', 'declined')),
+  created_at         timestamptz not null default now()
+);
+create index feedback_employee_period_idx on public.feedback (employee_id, period);
+
+create sequence public.support_actions_code_seq;
+create table public.support_actions (
+  action_id     text primary key default 'ACT-' || lpad(nextval('public.support_actions_code_seq')::text, 4, '0'),
+  legacy_id     text unique,
+  employee_id   text not null references public.employees (employee_id) on delete cascade,
+  feedback_id   text references public.feedback (feedback_id) on delete set null,
+  title         text not null,
+  owner_role    text not null check (owner_role in ('hr', 'it', 'manager', 'buddy', 'employee')),
+  due_on        date,
+  status        text not null default 'pending_approval' check (status in ('pending_approval', 'in_progress', 'done', 'cancelled')),
+  completed_at  timestamptz,
+  note          text,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  check (status <> 'done' or completed_at is not null)
+);
+create index support_actions_employee_idx on public.support_actions (employee_id, status);
+comment on column public.support_actions.status is 'pending_approval = HR chưa duyệt (thay cho cột hr_approved cũ).';
+
+-- ---------------------------------------------------------------------------
+-- 5. Hệ thống: cài đặt (giá trị nạp ở seed.sql) và nhật ký tự động
+-- ---------------------------------------------------------------------------
+create table public.app_settings (
+  key          text primary key,
+  value        jsonb not null,
+  description  text,
+  updated_at   timestamptz not null default now()
+);
+
+create table public.automation_logs (
+  log_id            bigint generated always as identity primary key,
+  workflow          text not null check (workflow in ('WF1', 'WF2', 'WF3', 'system')),
+  entity_id         text,
+  event             text not null,
+  level             text not null default 'info' check (level in ('info', 'success', 'waiting', 'skipped', 'warning', 'error')),
+  message           text,
+  n8n_execution_id  text,
+  logged_at         timestamptz not null default now()
+);
+create index automation_logs_time_idx on public.automation_logs (logged_at desc);
+create index automation_logs_workflow_idx on public.automation_logs (workflow, logged_at desc);
+
+-- ---------------------------------------------------------------------------
+-- 6. updated_at tự cập nhật
+-- ---------------------------------------------------------------------------
+create trigger jobs_updated before update on public.jobs for each row execute function public.set_updated_at();
+create trigger courses_updated before update on public.courses for each row execute function public.set_updated_at();
+create trigger onboarding_templates_updated before update on public.onboarding_templates for each row execute function public.set_updated_at();
+create trigger candidates_updated before update on public.candidates for each row execute function public.set_updated_at();
+create trigger employees_updated before update on public.employees for each row execute function public.set_updated_at();
+create trigger onboarding_tasks_updated before update on public.onboarding_tasks for each row execute function public.set_updated_at();
+create trigger trainings_updated before update on public.trainings for each row execute function public.set_updated_at();
+create trigger support_actions_updated before update on public.support_actions for each row execute function public.set_updated_at();
+create trigger app_settings_updated before update on public.app_settings for each row execute function public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- 7. VIEW: số liệu suy ra (không lưu bảng)
+-- ---------------------------------------------------------------------------
+-- Ứng viên kèm vị trí, nhãn trạng thái, kết quả AI mới nhất và buổi phỏng vấn gần nhất
+create view public.v_candidates with (security_invoker = true) as
+select c.*,
+       j.title as job_title,
+       s.label_vi as status_label,
+       s.kanban_column,
+       a.score,
+       a.summary as ai_summary,
+       a.skills_to_verify,
+       a.interview_questions,
+       a.analyzed_at,
+       i.starts_at as interview_starts_at,
+       i.ends_at as interview_ends_at,
+       i.meet_url,
+       i.status as interview_status
+from public.candidates c
+join public.jobs j on j.job_id = c.job_id
+join public.candidate_statuses s on s.code = c.status
+left join lateral (select * from public.cv_analyses x where x.candidate_id = c.candidate_id order by x.analyzed_at desc limit 1) a on true
+left join lateral (select * from public.interviews y where y.candidate_id = c.candidate_id and y.status <> 'cancelled' order by y.starts_at desc limit 1) i on true;
+
+-- Tiến độ onboarding từng nhân viên (thay cho cột Employees.Onboarding Status và Onboarding.Due Status)
+create view public.v_employee_onboarding with (security_invoker = true) as
+select e.employee_id,
+       e.full_name,
+       e.job_id,
+       j.department,
+       e.start_date,
+       e.probation_end,
+       e.is_sample,
+       count(t.*)                                                           as tasks_total,
+       count(t.*) filter (where t.status = 'done')                          as tasks_done,
+       count(t.*) filter (where t.status = 'submitted')                     as tasks_submitted,
+       count(t.*) filter (where t.status <> 'done' and t.due_date < current_date) as tasks_overdue,
+       case
+         when count(t.*) = 0 then 'not_started'
+         when count(t.*) filter (where t.status = 'done') = count(t.*) then 'completed'
+         when count(t.*) filter (where t.status <> 'not_started') = 0 then 'not_started'
+         else 'in_progress'
+       end                                                                   as onboarding_status
+from public.employees e
+join public.jobs j on j.job_id = e.job_id
+left join public.onboarding_tasks t on t.employee_id = e.employee_id
+group by e.employee_id, j.department;
+
+-- Báo cáo tuần theo nhân viên (thay cho tab Reports)
+create view public.v_weekly_reports with (security_invoker = true) as
+select k.employee_id,
+       e.full_name,
+       k.period,
+       k.metric,
+       k.unit,
+       k.target,
+       k.actual,
+       round(k.actual / k.target * 100, 1)                                         as kpi_rate_pct,
+       (select round(avg(f.satisfaction), 1) from public.feedback f
+         where f.employee_id = k.employee_id and f.period = k.period)               as satisfaction_avg,
+       coalesce((select bool_or(f.support_requested) from public.feedback f
+         where f.employee_id = k.employee_id and f.period = k.period), false)       as support_requested,
+       (select count(*) from public.support_actions a
+         where a.employee_id = k.employee_id and a.status in ('pending_approval', 'in_progress')) as open_actions,
+       o.tasks_done                                                                 as onboarding_done,
+       o.tasks_total                                                                as onboarding_total,
+       e.is_sample
+from public.kpi_records k
+join public.employees e on e.employee_id = k.employee_id
+join public.v_employee_onboarding o on o.employee_id = k.employee_id;
+
+-- ROI đào tạo: chỉ tính khi có chi phí > 0 và đã nhập lợi ích
+create view public.v_training_roi with (security_invoker = true) as
+select t.training_id, t.employee_id, t.course_id, c.name as course_name, t.cost_vnd, t.benefit_vnd,
+       case when t.cost_vnd > 0 and t.benefit_vnd is not null
+            then round((t.benefit_vnd - t.cost_vnd) / t.cost_vnd * 100, 1) end as roi_pct
+from public.trainings t
+join public.courses c on c.course_id = t.course_id;
+
+-- ---------------------------------------------------------------------------
+-- 8. Backend: ứng dụng được gọi, hàng đợi việc cho n8n, lời mời phỏng vấn, sổ tay
+-- ---------------------------------------------------------------------------
+-- Ứng dụng được gọi backend bằng API key (n8n). Chỉ lưu bản băm SHA-256, không lưu key.
+create table public.api_clients (
+  client_id     text primary key,
+  name          text not null,
+  scope         text not null default 'n8n' check (scope in ('n8n', 'gemini')),
+  key_hash      text not null unique check (key_hash ~ '^[0-9a-f]{64}$'),
+  active        boolean not null default true,
+  last_used_at  timestamptz,
+  created_at    timestamptz not null default now()
+);
+comment on table public.api_clients is 'Ứng dụng được phép gọi backend bằng API key. Chỉ lưu SHA-256 của key.';
+
+-- Hàng đợi việc cho n8n (outbox): backend ghi cùng transaction với dữ liệu, n8n nhận từng việc rồi báo kết quả.
+create table public.outbox_events (
+  event_id      bigint generated always as identity primary key,
+  type          text not null,
+  entity_id     text not null,
+  payload       jsonb not null default '{}'::jsonb,
+  status        text not null default 'pending' check (status in ('pending', 'processing', 'done', 'failed')),
+  attempts      smallint not null default 0,
+  available_at  timestamptz not null default now(),
+  claimed_at    timestamptz,
+  finished_at   timestamptz,
+  last_error    text,
+  created_at    timestamptz not null default now()
+);
+create index outbox_events_queue_idx on public.outbox_events (available_at, event_id) where status in ('pending', 'processing');
+create index outbox_events_entity_idx on public.outbox_events (entity_id, created_at desc);
+comment on table public.outbox_events is 'Việc cần n8n làm (gửi mail, AI, lịch). n8n tắt thì việc nằm chờ ở đây, bật lại chạy tiếp.';
+
+-- Lời mời phỏng vấn: các khung giờ đã đề xuất và lựa chọn của ứng viên (thay cho lệnh Wait trong n8n).
+create table public.interview_invitations (
+  invitation_id  bigint generated always as identity primary key,
+  candidate_id   text not null references public.candidates (candidate_id) on delete cascade,
+  status         text not null default 'preparing' check (status in ('preparing', 'sent', 'answered', 'expired', 'cancelled')),
+  slots          jsonb not null default '[]'::jsonb,
+  expires_at     timestamptz,
+  choice         text check (choice in ('slot', 'other', 'withdraw')),
+  chosen_start   timestamptz,
+  chosen_end     timestamptz,
+  note           text,
+  answered_at    timestamptz,
+  created_at     timestamptz not null default now()
+);
+create unique index interview_invitations_one_open on public.interview_invitations (candidate_id) where status in ('preparing', 'sent');
+create index interview_invitations_candidate_idx on public.interview_invitations (candidate_id, invitation_id desc);
+
+-- Sổ tay nhân viên cho trợ lý hỏi đáp (RAG): mỗi dòng là một mục kèm dãy số thể hiện ý nghĩa (bge-m3, 1024 số).
+create table public.handbook_chunks (
+  chunk_id    bigint generated always as identity primary key,
+  section     text not null,
+  content     text not null,
+  embedding   vector(1024) not null,
+  created_at  timestamptz not null default now()
+);
+comment on table public.handbook_chunks is 'Nạp lại toàn bộ mỗi khi sổ tay đổi. Vài chục dòng nên quét thẳng, chưa cần chỉ mục vector.';
+
+-- ---------------------------------------------------------------------------
+-- 9. Tài khoản HR và link chờ của bản n8n cũ
+-- ---------------------------------------------------------------------------
+-- WF1 (HR duyệt CV) và WF3 (HR duyệt hỗ trợ) đứng chờ ở form của n8n; link tiếp tục lưu ở đây để giao diện
+-- gửi quyết định vào đúng lần chờ đó. Chỉ n8n (tài khoản postgres) đọc/ghi bảng này.
+create table public.workflow_waits (
+  wait_id           bigint generated always as identity primary key,
+  kind              text not null check (kind in ('wf1_hr_review', 'wf3_hr_review')),
+  entity_id         text not null,
+  resume_url        text not null,
+  n8n_execution_id  text,
+  created_at        timestamptz not null default now(),
+  consumed_at       timestamptz
+);
+create unique index workflow_waits_one_open on public.workflow_waits (kind, entity_id) where consumed_at is null;
+comment on table public.workflow_waits is 'Link tiếp tục của execution n8n đang đứng chờ HR (WF1 duyệt CV, WF3 duyệt hỗ trợ). Giao diện duyệt thì n8n gửi vào link này, nên email và giao diện chạy cùng một nhánh.';
+
+-- Tài khoản vào cổng HR. Không có trang đăng ký; tạo hoặc đổi mật khẩu bằng deploy/dat-mat-khau-hr.sh.
+create table public.hr_users (
+  email          text primary key check (email = lower(btrim(email)) and email like '%_@_%'),
+  password_hash  text not null check (password_hash like '$2_$%'),
+  active         boolean not null default true,
+  last_login_at  timestamptz,
+  created_at     timestamptz not null default now()
+);
+comment on table public.hr_users is 'Tài khoản HR. Chỉ lưu bản băm bcrypt của mật khẩu.';
+
+-- Phiên đăng nhập: trình duyệt giữ mã phiên, database chỉ giữ SHA-256 của mã nên lộ bảng này cũng không đăng nhập được.
+create table public.hr_sessions (
+  token_hash  text primary key check (token_hash ~ '^[0-9a-f]{64}$'),
+  email       text not null references public.hr_users (email) on update cascade on delete cascade,
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null
+);
+create index hr_sessions_email_idx on public.hr_sessions (email);
+
+-- true khi người đang thao tác (backend ghi vào app.hr_email sau khi kiểm tra phiên) là tài khoản HR còn hoạt động
+create or replace function public.is_hr()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.hr_users u where u.active and u.email = pg_catalog.current_setting('app.hr_email', true))
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 10. Hàm ghi dành cho giao diện (việc chỉ đổi DB, không gửi email)
+-- ---------------------------------------------------------------------------
+create or replace function public.hr_guard()
+returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_hr() then
+    raise exception 'Tài khoản này không có quyền vào cổng HR.' using errcode = '42501';
