@@ -51,3 +51,20 @@ phanHoi.get('/feedback/weekly-report', async (c) => {
     hr_email: s.hr_notify_email, portal_url: portalLink(s, 'phan-hoi') });
 });
 phanHoi.get('/feedback/:id', async (c) => {
+  const s = await getSettings(), f = await feedbackOf(sql, c.req.param('id'));
+  const history = await sql`select period, satisfaction, topic, ai_summary from public.feedback where employee_id = ${f.employee_id} and feedback_id <> ${f.feedback_id} order by period desc limit 3`;
+  return c.json({ ok: true, feedback_id: f.feedback_id, employee_id: f.employee_id, full_name: f.full_name, job_title: f.job_title, department: f.department, period: f.period,
+    satisfaction: f.satisfaction, message: f.message, support_requested: f.support_requested, status: f.status, kpi: await kpiOf(sql, f.employee_id, f.period), history,
+    mail_to: mailTo(s, f.email), hr_email: s.hr_notify_email, hr_review_hours: Number(s.hr_review_hours) || 72, portal_url: portalLink(s, 'phan-hoi') });
+});
+phanHoi.put('/feedback/:id/analysis', async (c) => {
+  const id = c.req.param('id'), b = await c.req.json();
+  const topic = TOPICS[b.topic] ? b.topic : 'other', summary = text(b.summary, 500), action = text(b.suggested_action, 500) || DEFAULT_ACTION;
+  const [f] = await sql`update public.feedback set topic = ${topic}, ai_summary = ${summary || 'AI chưa phân tích được, HR đọc trực tiếp ý kiến của nhân viên.'}, suggested_action = ${action} where feedback_id = ${id} returning status, employee_id, period, satisfaction`;
+  if (!f) throw new ApiError(404, `Không tìm thấy phản hồi ${id}.`);
+  await log(sql, 'WF3', id, summary ? 'feedback_analyzed' : 'ai_unavailable', summary ? 'success' : 'warning', summary ? `AI phân tích phản hồi của ${f.employee_id}: ${TOPICS[topic]}.` : 'AI chưa phân tích được, chuyển nguyên văn cho HR.', execId(c));
+  // Nghiêm trọng khi hài lòng từ 2 trở xuống, hoặc cần HR xem mà KPI tuần dưới 70%; AI không quyết định việc này
+  const needs = f.status === 'pending_hr', rate = needs ? (await kpiOf(sql, f.employee_id, f.period)).rate : null;
+  return c.json({ ok: true, needs_hr: needs, urgent: needs && (f.satisfaction <= 2 || (rate !== null && rate < 70)), meeting_on: nextWorkday(), topic, topic_label: TOPICS[topic], summary, suggested_action: action, sentiment: text(b.sentiment, 40) });
+});
+phanHoi.get('/support-actions/:id', async (c) => {
