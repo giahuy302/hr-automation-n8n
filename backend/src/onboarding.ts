@@ -38,3 +38,34 @@ async function buildPackage(tx: Tx, id: string): Promise<Row> {
   return { ...x, start_date: start, tasks, trainings, courses };
 }
 
+// ================= Dành cho n8n =================
+export const onboarding = new Hono();
+
+onboarding.get('/new-hires/:id', async (c) => c.json({ ok: true, ...(await buildPackage(sql, c.req.param('id'))) }));
+
+// Tạo nhân viên, checklist, lộ trình đào tạo trong một transaction. Gọi lại lần nữa không tạo trùng.
+onboarding.post('/employees', async (c) => {
+  const b = await c.req.json(), id = text(b.candidate_id, 20);
+  const out = await inTx('system', async (tx) => {
+    const s = await getSettings(tx), p = await buildPackage(tx, id);
+    if (!p.employee_id) {
+      const have = new Set(p.trainings.map((t: Row) => t.course_id));
+      // AI chỉ được gợi ý khoá có thật, tối đa hai khoá, đủ điều kiện tiên quyết
+      const extra = (s.training_ai === false || !Array.isArray(b.extra_course_ids) ? [] : [...new Set(b.extra_course_ids.map(String))])
+        .map((x) => p.courses.find((k: Row) => k.course_id === x)).filter((k) => k && !have.has(k.course_id) && (!k.prerequisite_id || have.has(k.prerequisite_id))).slice(0, 2);
+      for (const k of extra) p.trainings.push({ course_id: k.course_id, course_name: k.name, material_url: k.material_url || '', cost_vnd: k.cost_vnd, due_on: addDays(p.start_date, 14), source: 'ai_suggested' });
+      const [e] = await tx`insert into public.employees (candidate_id, job_id, full_name, email, start_date, manager, is_sample)
+                           values (${id}, ${p.job_id}, ${p.full_name}, ${p.email}, ${p.start_date}, ${p.manager}, ${p.is_sample}) returning employee_id`;
+      p.employee_id = e.employee_id;
+      for (const t of p.tasks) await tx`insert into public.onboarding_tasks (employee_id, template_id, task_name, category, owner_role, due_date, course_id)
+                                        values (${e.employee_id}, ${t.template_id}, ${t.task_name}, ${t.category}, ${t.owner_role}, ${t.due_date}, ${t.course_id})`;
+      for (const t of p.trainings) await tx`insert into public.trainings (employee_id, course_id, source, assigned_on, due_on, cost_vnd)
+                                            values (${e.employee_id}, ${t.course_id}, ${t.source}, ${p.start_date}, ${t.due_on}, ${t.cost_vnd})`;
+      await log(tx, 'WF2', e.employee_id, 'onboarding_created', 'success', `Tạo ${e.employee_id} (${p.full_name}) từ ${id}: ${p.tasks.length} đầu việc, ${p.trainings.length} khoá đào tạo, AI thêm ${extra.length} khoá.`, execId(c));
+    }
+    const { courses: _c, cv_summary: _s, skills_to_verify: _k, status: _t, ...rest } = p;
+    return { ...rest, plan_note: text(b.plan_note, 600), dry_run: dryRun(s), mail_to: mailTo(s, p.email), hr_email: s.hr_notify_email, portal_url: portalLink(s, 'onboarding'), handbook_url: portalLink(s, 'hoi-dap'),
+      welcome_on: nextWorkday(p.start_date > todayVN() ? addDays(p.start_date, -1) : todayVN()), drive_folder_id: driveFolder(s) };
+  });
+  return c.json({ ok: true, ...out });
+});
