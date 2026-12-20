@@ -21,3 +21,8 @@ npm run build
 ```
 
 Kiểm tra thư mục `frontend/dist` sau khi build trước khi đưa lên hosting tĩnh.
+
+## 4. Checklist trước khi bàn giao
+
+- Đảm bảo `wf2_send_to_real_email` bật đúng chế độ mong muốn.
+- Kiểm tra lịch Google tuyển dụng đã chia sẻ quyền đọc/ghi cho credential n8n.
