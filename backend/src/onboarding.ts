@@ -69,3 +69,42 @@ onboarding.post('/employees', async (c) => {
   });
   return c.json({ ok: true, ...out });
 });
+
+// Danh sách thư nhắc việc hôm nay; nhắc riêng một người khi HR bấm nút trên cổng
+onboarding.get('/reminders', async (c) => {
+  const only = text(c.req.query('employee_id'), 20), s = await getSettings(), today = todayVN();
+  const rows = await sql`
+    select t.task_id, t.task_name, t.category, t.owner_role, t.due_date, t.status, t.last_reminded_on,
+           e.employee_id, e.full_name, e.email, e.manager, e.buddy, j.department
+      from public.onboarding_tasks t join public.employees e using (employee_id) join public.jobs j on j.job_id = e.job_id
+     where e.employment_status <> 'resigned' and t.status not in ('done', 'submitted') and (${only} = '' or e.employee_id = ${only})
+     order by e.employee_id, t.due_date, t.task_id`;
+  const warn = Number(s.reminder_warn_days ?? 3), groups = new Map<string, Row>();
+  for (const t of rows) {
+    const late = diffDays(today, t.due_date);
+    const kind = t.status === 'blocked' ? 'blocked' : late > 0 ? 'overdue' : -late <= warn ? 'soon' : '';
+    if (!kind) continue;
+    const rest = Number(kind === 'blocked' ? s.blocked_cooldown_days ?? 3 : s.reminder_cooldown_days ?? 2);
+    if (!only && t.last_reminded_on && diffDays(today, t.last_reminded_on) < rest) continue;
+    // Việc của nhân viên thì nhắc nhân viên; việc của HR, IT, buddy, quản lý thì nhắc HR theo dõi
+    const audience = t.owner_role === 'employee' ? 'employee' : 'manager', key = t.employee_id + audience;
+    if (!groups.has(key)) groups.set(key, { employee_id: t.employee_id, audience, full_name: t.full_name, manager: t.manager || '', buddy: t.buddy || '', department: t.department,
+      mail_to: audience === 'employee' ? mailTo(s, t.email) : s.hr_notify_email, portal_url: portalLink(s, 'onboarding'), handbook_url: portalLink(s, 'hoi-dap'), tasks: [] });
+    groups.get(key)!.tasks.push({ task_id: t.task_id, task_name: t.task_name, due_date: t.due_date, owner_role: t.owner_role, kind, late_days: late, url: audience === 'employee' ? await taskLink(s, t.task_id) : '' });
+  }
+  // Trễ hơn 3 ngày, kể cả việc đang vướng: gom lại cho HR xử lý. HR bấm nhắc riêng một người thì không cần gom.
+  const reminders = [...groups.values()], limit = Number(s.escalate_days ?? 3);
+  const escalations = only ? [] : reminders.flatMap((r) => r.tasks.filter((t: Row) => t.late_days > limit)
+    .map((t: Row) => ({ employee_id: r.employee_id, full_name: r.full_name, department: r.department, manager: r.manager, task_name: t.task_name, owner_role: t.owner_role, due_date: t.due_date, blocked: t.kind === 'blocked', late_days: t.late_days })))
+    .sort((a, b) => b.late_days - a.late_days);
+  return c.json({ ok: true, today, dry_run: dryRun(s), count: groups.size, reminders, escalate_days: limit, escalations, hr_email: s.hr_notify_email, portal_url: portalLink(s, 'onboarding/tien-do') });
+});
+onboarding.post('/reminders/sent', async (c) => {
+  const b = await c.req.json(), ids = (Array.isArray(b.task_ids) ? b.task_ids : []).map(String);
+  if (ids.length) await sql`update public.onboarding_tasks set last_reminded_on = ${todayVN()} where task_id = any(${sql.array(ids)})`;
+  await log(sql, 'WF2', text(b.employee_id, 20) || null, 'reminder_sent', 'success', `Đã nhắc ${ids.length} đầu việc.`, execId(c));
+  return c.json({ ok: true, updated: ids.length });
+});
+
+onboarding.get('/tasks/:id', async (c) => {
+  const id = c.req.param('id'), s = await getSettings();
