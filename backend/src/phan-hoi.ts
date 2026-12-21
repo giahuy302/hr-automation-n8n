@@ -111,3 +111,19 @@ publicPhanHoi.post('/feedback', async (c) => {
   return c.json({ ok: true, message: 'Cảm ơn bạn. Phòng Nhân sự đã nhận được phản hồi.' }, 201);
 });
 
+// ================= Cổng HR =================
+export const hrPhanHoi = new Hono();
+hrPhanHoi.post('/feedback/:id/decision', async (c) => {
+  const id = c.req.param('id'), b = await c.req.json(), note = text(b.note, 2000), approve = b.decision === 'approve';
+  if (!approve && b.decision !== 'decline') throw new ApiError(400, 'Quyết định không hợp lệ.');
+  const message = await inTx('hr', async (tx) => {
+    const [f] = await tx`update public.feedback set status = ${approve ? 'action_open' : 'declined'} where feedback_id = ${id} and status = 'pending_hr' returning *`;
+    if (!f) throw new ApiError(409, 'Phản hồi này không còn chờ duyệt.');
+    if (!approve) { await log(tx, 'WF3', id, 'hr_declined', 'info', `HR không tạo việc hỗ trợ.${note ? ' ' + note : ''}`); return 'Đã ghi nhận, không tạo việc hỗ trợ.'; }
+    const [a] = await tx`insert into public.support_actions (employee_id, feedback_id, title, owner_role, due_on, status, note)
+                         values (${f.employee_id}, ${id}, ${f.suggested_action || DEFAULT_ACTION}, 'hr', ${addDays(todayVN(), 3)}, 'in_progress', ${note || null}) returning action_id`;
+    await emit(tx, 'feedback.approved', id, { action_id: a.action_id });
+    return `Đã tạo việc hỗ trợ ${a.action_id}. Nhân viên sẽ nhận email trong ít phút.`;
+  });
+  return c.json({ ok: true, message });
+});
