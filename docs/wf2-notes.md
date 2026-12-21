@@ -56,3 +56,8 @@ Tài liệu tóm tắt luồng xử lý của `workflows/wf2-onboarding.json` v�
 - [Nhật ký kiểm thử WF2](wf2-testing.md)
 - [Checklist vận hành WF2](wf2-checklist.md)
 - [Ghi chú API & Webhook](api-notes.md)
+
+## 9. Lưu ý khi vận hành & demo WF2
+
+- Nếu thử nghiệm nhiều lần trên cùng một địa chỉ email, bật `wf2_send_to_real_email = false` để toàn bộ thông báo chuyển về `demo_email`.
+- Sau khi chỉnh sửa `app_settings` hoặc `onboarding_templates`, không cần sửa lại JSON workflow mà chỉ cần chạy lại nhánh tương ứng.
