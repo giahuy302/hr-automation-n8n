@@ -60,3 +60,36 @@ export async function log(tx: Tx, workflow: 'WF1' | 'WF2' | 'WF3' | 'system', en
 export const execId = (c: Context) => text(c.req.header('x-execution-id'), 40) || null;
 
 // ---------- xác thực ----------
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+export const sha256 = async (v: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+
+// Ứng dụng gọi bằng API key: mỗi key chỉ dùng được cho một nhóm đường dẫn (n8n hoặc gemini), database chỉ giữ bản băm
+export async function checkKey(key: string, scope: 'n8n' | 'gemini') {
+  if (key.length < 20) return false;
+  const [client] = await sql`update public.api_clients set last_used_at = now() where key_hash = ${await sha256(key)} and scope = ${scope} and active returning client_id`;
+  return Boolean(client);
+}
+export async function n8nOnly(c: Context, next: Next) {
+  if (!await checkKey(c.req.header('x-api-key') || '', 'n8n')) throw new ApiError(401, 'API key không đúng hoặc đã bị khoá.');
+  await next();
+}
+
+// ---------- link có chữ ký cho ứng viên và nhân viên (không cần tài khoản) ----------
+export async function sign(secret: string, message: string) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))).slice(0, 32);
+}
+export async function publicLink(s: Row, page: string, params: Record<string, string>, scope: string) {
+  const q = new URLSearchParams({ ...params, k: await sign(s.link_secret, scope) });
+  return `${String(s.portal_url || '').replace(/\/+$/, '')}/#/${page}?${q}`;
+}
+// Khoá ký dùng nội bộ (link mở tệp, vé trợ lý HR): nằm trong biến môi trường, không vào database, khác với link_secret của link trong email
+export const INTERNAL = { link_secret: Deno.env.get('SIGN_SECRET') || '' };
+if (INTERNAL.link_secret.length < 32) throw new Error('Thiếu SIGN_SECRET (ít nhất 32 ký tự).');
+export const portalLink = (s: Row, path: string) => `${String(s.portal_url || '').replace(/\/+$/, '')}/#/${path}`;
+export async function checkLink(s: Row, scope: string, k: string) {
+  const good = await sign(s.link_secret, scope);
+  let diff = good.length ^ k.length;
+  for (let i = 0; i < good.length; i++) diff |= good.charCodeAt(i) ^ (k.charCodeAt(i) || 0);
+  if (diff) throw new ApiError(403, 'Đường dẫn không hợp lệ hoặc đã được thay bằng thư mới hơn.');
+}
