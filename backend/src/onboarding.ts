@@ -203,3 +203,42 @@ publicOnboarding.post('/task', async (c) => {
   return c.json({ ok: true, message: finished ? 'Đã gửi cho HR. Bạn sẽ nhận email khi HR xem xong.' : 'Đã ghi nhận là đang làm. Hệ thống sẽ nhắc lại khi gần hạn.' });
 });
 
+// ================= Cổng HR =================
+export const hrOnboarding = new Hono();
+hrOnboarding.get('/tasks/:id/proof', async (c) => {
+  const [t] = await sql`select proof_files from public.onboarding_tasks where task_id = ${c.req.param('id')}`;
+  const files = await Promise.all(((t?.proof_files || []) as Row[]).map(async (f) => ({ name: f.name, url: await fileUrl('proofs', f.path) })));
+  return c.json({ ok: true, files });
+});
+hrOnboarding.post('/tasks/:id/review', async (c) => {
+  const id = c.req.param('id'), b = await c.req.json(), note = text(b.note, 2000), approved = b.decision === 'approved';
+  if (!approved && b.decision !== 'returned') throw new ApiError(400, 'Kết quả duyệt không hợp lệ.');
+  if (!approved && !note) throw new ApiError(400, 'Trả lại thì cần ghi rõ nhân viên phải bổ sung gì.');
+  const name = await inTx('hr', async (tx) => {
+    const [t] = await tx`update public.onboarding_tasks set status = ${approved ? 'done' : 'in_progress'}, completed_on = ${approved ? todayVN() : null},
+                           hr_review = ${b.decision}, hr_note = ${note || null}, reviewed_at = now()
+                          where task_id = ${id} and status = 'submitted' returning *`;
+    if (!t) throw new ApiError(409, 'Đầu việc này không còn chờ duyệt.');
+    if (approved) {
+      // Xong hết việc cấp quyền thì xác nhận quyền công cụ; xong hết việc của khoá học thì khoá học hoàn tất
+      await tx`update public.employees set tools_access = 'confirmed' where employee_id = ${t.employee_id} and exists (select 1 from public.onboarding_tasks x where x.employee_id = ${t.employee_id} and x.category = 'access')
+                 and not exists (select 1 from public.onboarding_tasks x where x.employee_id = ${t.employee_id} and x.category = 'access' and x.status <> 'done')`;
+      if (t.course_id) await tx`
+        update public.trainings r set status = 'completed', completed_on = ${todayVN()}, certificate_expires_on = (select ${todayVN()}::date + k.validity_days from public.courses k where k.course_id = r.course_id)
+         where r.employee_id = ${t.employee_id} and r.course_id = ${t.course_id} and r.status <> 'completed'
+           and not exists (select 1 from public.onboarding_tasks x where x.employee_id = r.employee_id and x.course_id = r.course_id and x.status <> 'done')`;
+    }
+    await emit(tx, 'task.reviewed', id);
+    return t.task_name;
+  });
+  return c.json({ ok: true, message: approved ? `Đã duyệt “${name}”. Nhân viên sẽ nhận email.` : `Đã trả lại “${name}”. Nhân viên sẽ nhận email kèm nhận xét.` });
+});
+hrOnboarding.post('/employees/:id/reminder', async (c) => {
+  const id = c.req.param('id');
+  const [e] = await sql`select full_name, (select count(*)::int from public.onboarding_tasks t where t.employee_id = e.employee_id and t.status not in ('done', 'submitted')) as n
+                          from public.employees e where employee_id = ${id} and employment_status <> 'resigned'`;
+  if (!e) throw new ApiError(404, `Không tìm thấy nhân viên ${id}.`);
+  if (!e.n) throw new ApiError(409, `${e.full_name} không còn đầu việc nào cần nhắc.`);
+  await emit(sql, 'onboarding.remind', id);
+  return c.json({ ok: true, message: `Sẽ gửi thư nhắc việc của ${e.full_name} trong ít phút.` });
+});
