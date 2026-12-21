@@ -167,3 +167,39 @@ onboarding.post('/employees/:id/confirm', async (c) => {
   return c.json({ ok: true, ...done });
 });
 
+// ================= Trang báo cáo đầu việc của nhân viên =================
+export const publicOnboarding = new Hono();
+publicOnboarding.get('/task', async (c) => {
+  const id = text(c.req.query('t'), 20), s = await getSettings();
+  await checkLink(s, `bao-cao|${id}`, text(c.req.query('k'), 64));
+  const [t] = await sql`select t.task_id, t.task_name, t.due_date, t.status, t.hr_review, t.hr_note, e.full_name
+                          from public.onboarding_tasks t join public.employees e using (employee_id) where task_id = ${id}`;
+  if (!t) throw new ApiError(404, 'Không tìm thấy đầu việc này.');
+  return c.json({ ok: true, ...t, days_left: diffDays(t.due_date, todayVN()), require_proof: s.require_proof !== false });
+});
+publicOnboarding.post('/task', async (c) => {
+  const f = await c.req.formData(), id = text(f.get('t'), 20), s = await getSettings();
+  await checkLink(s, `bao-cao|${id}`, text(f.get('k'), 64));
+  const finished = f.get('result') === 'done', note = text(f.get('note'), 3000);
+  const links = text(f.get('link'), 1500).split(/\s+/).filter(Boolean);
+  if (links.some((u) => !/^https?:\/\//.test(u))) throw new ApiError(400, 'Link kết quả phải bắt đầu bằng http:// hoặc https://.');
+  const files = (f.getAll('files').filter((x) => x instanceof File && x.size) as File[]).slice(0, 3);
+  if (finished && s.require_proof !== false && !files.length && !links.length) throw new ApiError(400, 'Báo hoàn thành thì cần nộp ít nhất một tệp hoặc một link để HR kiểm tra.');
+  if (!finished && !note) throw new ApiError(400, 'Bạn ghi ngắn gọn lý do chưa xong giúp HR.');
+  const ready = await Promise.all(files.map(async (x) => ({ name: x.name.slice(0, 150), ...(await readUpload(x)) })));
+  await inTx('system', async (tx) => {
+    const [t] = await tx`select t.*, e.full_name from public.onboarding_tasks t join public.employees e using (employee_id) where task_id = ${id} for update of t`;
+    if (!t) throw new ApiError(404, 'Không tìm thấy đầu việc này.');
+    if (t.status === 'done') throw new ApiError(409, 'HR đã duyệt đầu việc này rồi.');
+    if (t.status === 'submitted') throw new ApiError(409, 'Bạn đã nộp rồi, HR đang kiểm tra.');
+    if (!finished) { await tx`update public.onboarding_tasks set status = 'in_progress', employee_note = ${note} where task_id = ${id}`; return; }
+    const saved = [];
+    for (const [i, x] of ready.entries()) { const path = `${id}/${Date.now()}-${i + 1}.${x.ext}`; await putFile('proofs', path, x.bytes); saved.push({ name: x.name, path, mime: x.mime }); }
+    await tx`update public.onboarding_tasks set status = 'submitted', submitted_at = now(), employee_note = ${note || null}, hr_review = null, hr_note = null,
+               proof_files = ${tx.json(saved)}, proof_name = ${links.join('\n') || null}, proof_url = ${links.join('\n') || null} where task_id = ${id}`;
+    await emit(tx, 'task.submitted', id);
+    await log(tx, 'WF2', id, 'task_submitted', 'waiting', `${t.full_name} nộp kết quả “${t.task_name}”, chờ HR duyệt.`);
+  });
+  return c.json({ ok: true, message: finished ? 'Đã gửi cho HR. Bạn sẽ nhận email khi HR xem xong.' : 'Đã ghi nhận là đang làm. Hệ thống sẽ nhắc lại khi gần hạn.' });
+});
+
