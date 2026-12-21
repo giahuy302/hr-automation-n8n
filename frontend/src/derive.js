@@ -64,6 +64,7 @@ export function kpiSeries(kpi, employeeById) {
   return { names, ids, data, periods };
 }
 
+// Tổng hợp điểm hài lòng trung bình theo tuần và đếm số phản hồi theo từng chủ đề
 export function satisfaction(feedback, TOPIC) {
   const periods = periodsOf(feedback);
   const data = periods.map((p) => {
