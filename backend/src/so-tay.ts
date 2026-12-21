@@ -31,3 +31,11 @@ soTay.put('/handbook', async (c) => {
   });
   return c.json({ ok: true, count: rows.length });
 });
+
+// Các mục gần nghĩa nhất với câu hỏi
+soTay.post('/handbook/search', async (c) => {
+  const b = await c.req.json(), v = vector(b.embedding), limit = Math.min(Math.max(Number(b.limit) || 4, 1), 8);
+  const rows = await sql`select section, content, 1 - (embedding <=> ${v}::text::vector) as similarity
+                           from public.handbook_chunks order by embedding <=> ${v}::text::vector limit ${limit}`;
+  return c.json({ ok: true, count: rows.length, passages: rows.map((x) => ({ section: x.section, content: x.content, similarity: Math.round(Number(x.similarity) * 1000) / 1000 })) });
+});
