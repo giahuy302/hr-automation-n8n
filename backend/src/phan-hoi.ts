@@ -82,3 +82,32 @@ phanHoi.post('/support-actions/:id/calendar', async (c) => {
   return c.json({ ok: true });
 });
 
+// ================= Trang gửi phản hồi của nhân viên =================
+export const publicPhanHoi = new Hono();
+publicPhanHoi.get('/feedback', async (c) => {
+  const id = text(c.req.query('t'), 20), period = text(c.req.query('p'), 10);
+  await checkLink(await getSettings(), `phan-hoi|${id}|${period}`, text(c.req.query('k'), 64));
+  const [e] = await sql`select full_name, exists (select 1 from public.feedback f where f.employee_id = e.employee_id and f.period = ${period}) as sent from public.employees e where employee_id = ${id}`;
+  if (!e) throw new ApiError(404, 'Không tìm thấy nhân viên.');
+  return c.json({ ok: true, full_name: e.full_name, period, sent: e.sent });
+});
+publicPhanHoi.post('/feedback', async (c) => {
+  const b = await c.req.json(), id = text(b.t, 20), period = text(b.p, 10);
+  await checkLink(await getSettings(), `phan-hoi|${id}|${period}`, text(b.k, 64));
+  const stars = Number(b.satisfaction), message = text(b.message, 2000), support = b.support === true;
+  if (![1, 2, 3, 4, 5].includes(stars)) throw new ApiError(400, 'Bạn chọn mức độ hài lòng từ 1 đến 5.');
+  if (message.length < 5) throw new ApiError(400, 'Bạn viết vài câu về tuần làm việc giúp HR.');
+  await inTx('system', async (tx) => {
+    const [e] = await tx`select full_name from public.employees where employee_id = ${id} and employment_status <> 'resigned' for update`;
+    if (!e) throw new ApiError(404, 'Không tìm thấy nhân viên.');
+    const [sent] = await tx`select 1 from public.feedback where employee_id = ${id} and period = ${period}`;
+    if (sent) throw new ApiError(409, 'Bạn đã gửi phản hồi cho tuần này rồi.');
+    // Xin hỗ trợ hoặc hài lòng từ 3 trở xuống thì cần HR xem; quy tắc này không phụ thuộc vào AI
+    const [f] = await tx`insert into public.feedback (employee_id, period, submitted_on, satisfaction, message, support_requested, status)
+                         values (${id}, ${period}, ${todayVN()}, ${stars}, ${message}, ${support}, ${support || stars <= 3 ? 'pending_hr' : 'reviewed'}) returning feedback_id`;
+    await emit(tx, 'feedback.submitted', f.feedback_id);
+    await log(tx, 'WF3', f.feedback_id, 'feedback_received', 'info', `${e.full_name} gửi phản hồi tuần ${period}, hài lòng ${stars}/5.`);
+  });
+  return c.json({ ok: true, message: 'Cảm ơn bạn. Phòng Nhân sự đã nhận được phản hồi.' }, 201);
+});
+
