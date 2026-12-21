@@ -108,3 +108,62 @@ onboarding.post('/reminders/sent', async (c) => {
 
 onboarding.get('/tasks/:id', async (c) => {
   const id = c.req.param('id'), s = await getSettings();
+  const [t] = await sql`
+    select t.task_id, t.task_name, t.due_date, t.status, t.employee_note, t.proof_name, t.proof_url, t.proof_files, t.hr_review, t.hr_note,
+           e.employee_id, e.full_name, e.email, e.manager, j.department
+      from public.onboarding_tasks t join public.employees e using (employee_id) join public.jobs j on j.job_id = e.job_id where t.task_id = ${id}`;
+  if (!t) throw new ApiError(404, `Không tìm thấy đầu việc ${id}.`);
+  const files = await Promise.all((t.proof_files as Row[]).map(async (f) => ({ name: `${id} - ${f.name}`, mime: f.mime, url: await fileUrlN8n('proofs', f.path) })));
+  const links = String(t.proof_url || '').split('\n').filter(Boolean).map((url, i) => ({ name: String(t.proof_name || '').split('\n')[i] || url, url }));
+  const { proof_files: _f, proof_name: _n, proof_url: _u, email, ...task } = t;
+  return c.json({ ok: true, ...task, files, links, drive_folder_id: driveFolder(s), dry_run: dryRun(s), mail_to: mailTo(s, email), hr_email: s.hr_notify_email, report_url: await taskLink(s, id), portal_url: portalLink(s, 'onboarding') });
+});
+// n8n chép bằng chứng sang Google Drive rồi gửi lại link
+onboarding.put('/tasks/:id/proof', async (c) => {
+  const id = c.req.param('id'), files = ((await c.req.json()).files || []) as Row[];
+  const ok = files.filter((f) => /^https:\/\//.test(f.url)).slice(0, 10);
+  if (ok.length) await sql`update public.onboarding_tasks set proof_name = concat_ws(E'\n', ${ok.map((f) => text(f.name, 200)).join('\n')}::text, proof_name),
+                             proof_url = concat_ws(E'\n', ${ok.map((f) => f.url).join('\n')}::text, proof_url), proof_files = '[]' where task_id = ${id} and proof_files <> '[]'`;
+  return c.json({ ok: true, saved: ok.length });
+});
+
+// Nhân viên thử việc: ai đủ ngày, xong checklist và đào tạo thì được chuyển chính thức
+async function probation(tx: Tx, only = '') {
+  const s = await getSettings(tx), days = Number(s.probation_days) || 90, today = todayVN();
+  const rows = await tx`
+    select e.employee_id, e.full_name, e.manager, e.start_date, j.title as job_title, j.department,
+           (select count(*)::int from public.onboarding_tasks t where t.employee_id = e.employee_id) as task_total,
+           (select count(*)::int from public.onboarding_tasks t where t.employee_id = e.employee_id and t.status = 'done') as task_done,
+           (select count(*)::int from public.trainings r where r.employee_id = e.employee_id) as course_total,
+           (select count(*)::int from public.trainings r where r.employee_id = e.employee_id and r.status = 'completed') as course_done,
+           (select round(avg(f.satisfaction), 1) from public.feedback f where f.employee_id = e.employee_id) as satisfaction_avg,
+           (select round(avg(k.actual / k.target * 100)) from public.kpi_records k where k.employee_id = e.employee_id) as kpi_avg
+      from public.employees e join public.jobs j using (job_id)
+     where e.employment_status = 'probation' and (${only} = '' or e.employee_id = ${only}) order by e.employee_id`;
+  return { s, rows: rows.map((e: Row) => {
+    const worked = diffDays(today, e.start_date), missing: string[] = [];
+    if (worked < days) missing.push(`mới ${worked}/${days} ngày`);
+    if (!e.task_total) missing.push('chưa có checklist'); else if (e.task_done < e.task_total) missing.push(`còn ${e.task_total - e.task_done} đầu việc`);
+    if (e.course_done < e.course_total) missing.push(`còn ${e.course_total - e.course_done} khoá đào tạo`);
+    return { ...e, days_worked: worked, missing: missing.join('; '), eligible: missing.length === 0 };
+  }) };
+}
+onboarding.get('/probation', async (c) => {
+  const { s, rows } = await probation(sql);
+  const eligible = rows.filter((e: Row) => e.eligible);
+  // Đủ ngày nhưng còn thiếu việc: báo HR để không bị bỏ quên
+  const late = rows.filter((e: Row) => !e.eligible && e.days_worked >= (Number(s.probation_days) || 90));
+  return c.json({ ok: true, dry_run: dryRun(s), total: rows.length, eligible_count: eligible.length, late_count: late.length, eligible, late, hr_email: s.hr_notify_email, portal_url: portalLink(s, 'nhan-vien') });
+});
+onboarding.post('/employees/:id/confirm', async (c) => {
+  const id = c.req.param('id');
+  const done = await inTx('system', async (tx) => {
+    const { rows: [e] } = await probation(tx, id);
+    if (!e?.eligible) throw new ApiError(409, `${id} chưa đủ điều kiện chuyển chính thức${e ? ': ' + e.missing : ''}.`);
+    await tx`update public.employees set employment_status = 'official' where employee_id = ${id}`;
+    await log(tx, 'WF2', id, 'probation_passed', 'success', `${e.full_name} đủ điều kiện, đã chuyển chính thức.`, execId(c));
+    return e;
+  });
+  return c.json({ ok: true, ...done });
+});
+
