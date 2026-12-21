@@ -1,0 +1,28 @@
+n8n.{$BASE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy n8n:5678 {
+		flush_interval -1
+	}
+}
+# Hai địa chỉ cùng một trang web: tên miền chính, và địa chỉ dự phòng (link trong email cũ dùng địa chỉ này)
+{$PORTAL_DOMAIN}, hr.{$BASE_DOMAIN} {
+	encode zstd gzip
+
+	# Backend: chỉ mở phần dành cho người dùng. /api/n8n và /api/gemini chỉ gọi được từ trong máy chủ.
+	@api path /api/public/* /api/auth/* /api/hr/* /api/files/* /api/health
+	handle @api {
+		request_body {
+			max_size 60MB
+		}
+		reverse_proxy api:8000
+	}
+	handle /api/* {
+		respond "Khong co duong dan nay." 404
+	}
+
+	handle {
+		root * /srv/portal
+		try_files {path} /index.html
+		file_server
+	}
+}
