@@ -68,3 +68,17 @@ phanHoi.put('/feedback/:id/analysis', async (c) => {
   return c.json({ ok: true, needs_hr: needs, urgent: needs && (f.satisfaction <= 2 || (rate !== null && rate < 70)), meeting_on: nextWorkday(), topic, topic_label: TOPICS[topic], summary, suggested_action: action, sentiment: text(b.sentiment, 40) });
 });
 phanHoi.get('/support-actions/:id', async (c) => {
+  const s = await getSettings();
+  const [a] = await sql`select a.action_id, a.title, a.due_on, a.feedback_id, a.note, a.status from public.support_actions a where action_id = ${c.req.param('id')}`;
+  if (!a) throw new ApiError(404, 'Không tìm thấy việc hỗ trợ.');
+  const f = await feedbackOf(sql, a.feedback_id);
+  return c.json({ ok: true, ...a, employee_id: f.employee_id, full_name: f.full_name, job_title: f.job_title, period: f.period, message: f.message, summary: f.ai_summary || '', topic_label: TOPICS[f.topic],
+    mail_to: mailTo(s, f.email), hr_email: s.hr_notify_email, portal_url: portalLink(s, 'phan-hoi'),
+    follow_up_on: nextWorkday(addDays(a.due_on || todayVN(), 6)), drive_folder_id: text(s.proof_drive_folder_id, 100) || 'root' }); // hỏi lại sau hạn một tuần
+});
+phanHoi.post('/support-actions/:id/calendar', async (c) => {
+  const id = c.req.param('id'), url = text((await c.req.json()).calendar_url, 500);
+  if (/^https:\/\//.test(url)) await sql`update public.support_actions set note = concat_ws(E'\n', note, 'Lịch theo dõi: ' || ${url}::text) where action_id = ${id} and coalesce(note, '') not like '%Lịch theo dõi:%'`;
+  return c.json({ ok: true });
+});
+
