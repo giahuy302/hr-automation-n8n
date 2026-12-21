@@ -56,3 +56,19 @@ troLy.get('/assistant/employees', async (c) => {
   }));
   return c.json({ ok: true, found: hits.length, ...(hits.length > 1 ? { note: 'Có nhiều người khớp. Hãy hỏi HR là người nào, không tự chọn.' } : {}), employees: list });
 });
+
+// Tình hình chung: việc đang chờ HR và việc trễ
+troLy.get('/assistant/overview', async (c) => {
+  const today = todayVN();
+  const candidates = await sql`select c.candidate_id, c.full_name, j.title as job_title, (select a.score from public.cv_analyses a where a.candidate_id = c.candidate_id order by a.analyzed_at desc limit 1) as score
+                                 from public.candidates c join public.jobs j using (job_id) where c.status in ('awaiting_hr', 'hr_overdue') order by score desc nulls last limit 10`;
+  const reports = await sql`select e.full_name, t.task_name from public.onboarding_tasks t join public.employees e using (employee_id) where t.status = 'submitted' order by t.submitted_at limit 10`;
+  const feedback = await sql`select e.full_name, f.satisfaction, coalesce(f.ai_summary, '') as summary from public.feedback f join public.employees e using (employee_id) where f.status = 'pending_hr' order by f.satisfaction limit 10`;
+  const late = await sql`select e.employee_id, e.full_name, t.task_name, t.owner_role, t.due_date from public.onboarding_tasks t join public.employees e using (employee_id)
+                          where e.employment_status <> 'resigned' and t.status not in ('done', 'submitted') and t.due_date < ${today} order by t.due_date limit 15`;
+  const role: Record<string, string> = { employee: 'nhân viên', hr: 'HR', it: 'IT', buddy: 'buddy', manager: 'quản lý' };
+  return c.json({ ok: true, candidates_waiting_hr: candidates, onboarding_reports_waiting_hr: reports, feedback_waiting_hr: feedback,
+    late_onboarding_tasks: late.map((t) => ({ employee_id: t.employee_id, full_name: t.full_name, task_name: t.task_name, responsible: role[t.owner_role], late_days: diffDays(today, t.due_date) })) });
+});
+
+// Kiểm tra việc AI soạn rồi trả lại bản nháp để cổng hiện thành thẻ. Chưa ghi gì vào database.
