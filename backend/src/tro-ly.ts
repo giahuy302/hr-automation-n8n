@@ -91,3 +91,12 @@ troLy.post('/assistant/drafts/kpi', async (c) => {
   if (rate > 200) warn.push('Kết quả gấp hơn 2 lần mục tiêu, bạn kiểm tra lại số.');
   if (target !== m.target) warn.push(`Mục tiêu khác mức đang dùng (${m.target} ${m.unit}).`);
   return c.json({ ok: true, accepted: true, draft: { type: 'kpi', employee_id: e.employee_id, full_name: e.full_name, job_title: e.job_title, period, metric: m.metric, unit: m.unit, target, actual, rate, old: old || null, warnings: warn } });
+});
+
+troLy.post('/assistant/drafts/reminder', async (c) => {
+  const b = await c.req.json(), e = (await people()).find((x) => x.employee_id === text(b.employee_id, 20).toUpperCase());
+  if (!e) return c.json(no('Mã nhân viên không đúng. Tìm nhân viên theo tên trước.'));
+  const [t] = await sql`select count(*)::int as open, count(*) filter (where due_date < ${todayVN()})::int as late from public.onboarding_tasks where employee_id = ${e.employee_id} and status not in ('done', 'submitted')`;
+  if (!t.open) return c.json(no(`${e.full_name} không còn đầu việc onboarding nào cần nhắc.`));
+  return c.json({ ok: true, accepted: true, draft: { type: 'reminder', employee_id: e.employee_id, full_name: e.full_name, job_title: e.job_title, open: t.open, late: t.late, warnings: [] } });
+});
