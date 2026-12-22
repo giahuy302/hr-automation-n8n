@@ -239,3 +239,55 @@ tuyenDung.post('/candidates/:id/interview', async (c) => {
   return c.json({ ok: true, booked });
 });
 
+// ================= Cổng HR =================
+export const hrTuyenDung = new Hono();
+
+hrTuyenDung.post('/candidates/:id/decision', async (c) => {
+  const id = c.req.param('id'), b = await c.req.json(), note = text(b.note);
+  const to = ({ invite: 'awaiting_candidate', hold: 'on_hold', reject: 'rejected' } as Record<string, string>)[b.decision];
+  if (!to) throw new ApiError(400, 'Quyết định không hợp lệ.');
+  const message = await inTx('hr', async (tx) => {
+    const x = await moveCandidate(tx, id, to, note);
+    if (to === 'awaiting_candidate') { await invite(tx, id); return `Đã duyệt mời ${x.full_name}. Thư kèm các khung giờ trống sẽ được gửi trong ít phút.`; }
+    if (to === 'on_hold') return `Đã tạm giữ hồ sơ ${x.full_name}.`;
+    await tx`update public.interview_invitations set status = 'cancelled' where candidate_id = ${id} and status in ('preparing', 'sent')`;
+    // Loại sau phỏng vấn: ghi kết quả không đạt. Loại trước đó: huỷ lịch còn treo.
+    if (x.from === 'interviewed') await tx`update public.interviews set result = 'fail' where candidate_id = ${id} and status = 'completed' and result is null`;
+    const [iv] = await tx`update public.interviews set status = 'cancelled' where candidate_id = ${id} and status = 'scheduled' returning calendar_event_id`;
+    await emit(tx, 'candidate.notice', id, { kind: 'rejected', from: x.from, calendar_event_id: iv?.calendar_event_id || '' });
+    return `Đã đóng hồ sơ ${x.full_name}. Thư báo kết quả sẽ được gửi trong ít phút.`;
+  });
+  return c.json({ ok: true, message });
+});
+
+hrTuyenDung.post('/candidates/:id/reminder', async (c) => {
+  const id = c.req.param('id');
+  const message = await inTx('hr', async (tx) => {
+    const [x] = await tx`select full_name, status from public.candidates where candidate_id = ${id} for update`;
+    if (x?.status !== 'awaiting_candidate') throw new ApiError(409, 'Chỉ nhắc được ứng viên đang chờ chọn giờ.');
+    const inv = await openInvitation(tx, id);
+    if (inv?.status === 'answered') throw new ApiError(409, `${x.full_name} vừa chọn giờ, hệ thống đang tạo lịch.`);
+    if (inv?.status === 'sent') { await emit(tx, 'candidate.notice', id, { kind: 'reminder' }); return `Sẽ gửi thư nhắc ${x.full_name} trong ít phút.`; }
+    if (inv?.status !== 'preparing') await invite(tx, id); // lời mời từ bản cũ: gửi lại bằng link mới
+    return `Sẽ gửi lại lời mời với các khung giờ mới cho ${x.full_name}.`;
+  });
+  return c.json({ ok: true, message });
+});
+
+hrTuyenDung.post('/candidates/:id/hire', async (c) => {
+  const id = c.req.param('id'), b = await c.req.json().catch(() => ({}));
+  const name = await inTx('hr', async (tx) => {
+    const x = await moveCandidate(tx, id, 'hired', text(b.note));
+    await tx`update public.interviews set result = 'pass' where candidate_id = ${id} and status = 'completed' and result is null`;
+    await emit(tx, 'candidate.hired', id);
+    return x.full_name;
+  });
+  return c.json({ ok: true, message: `Đã xác nhận ${name} nhận việc. Hồ sơ nhân viên và checklist sẽ có trong ít phút.` });
+});
+
+// Mở CV gốc trong kho riêng, không cần chờ n8n chép sang Drive
+hrTuyenDung.get('/candidates/:id/cv', async (c) => {
+  const [x] = await sql`select cv_path, cv_url from public.candidates where candidate_id = ${c.req.param('id')}`;
+  if (!x?.cv_path && !x?.cv_url) throw new ApiError(404, 'Hồ sơ này chưa có tệp CV.');
+  return c.json({ ok: true, url: x.cv_path ? await fileUrl('cv', x.cv_path) : x.cv_url });
+});
