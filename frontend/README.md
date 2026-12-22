@@ -86,3 +86,7 @@ Sau khi thử, dữ liệu được đưa về như trước: hồ sơ mẫu v�
 ### Xử lý sự cố cổng 5173
 
 Nếu `npm run dev` báo cổng 5173 đang được sử dụng, kiểm tra tiến trình Node cũ và tắt trước khi khởi động lại để tránh bị chặn CORS từ webhook n8n.
+
+### Kiểm tra build production
+
+Chạy `npm run build` trong thư mục `frontend` để đảm bảo không có lỗi cú pháp hoặc import trước khi deploy.
