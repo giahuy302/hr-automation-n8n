@@ -72,3 +72,22 @@ troLy.get('/assistant/overview', async (c) => {
 });
 
 // Kiểm tra việc AI soạn rồi trả lại bản nháp để cổng hiện thành thẻ. Chưa ghi gì vào database.
+const no = (reason: string) => ({ ok: true, accepted: false, reason });
+const num = (v: unknown) => (v === null || v === undefined || v === '' ? NaN : Number(String(v).replace(',', '.')));
+
+troLy.post('/assistant/drafts/kpi', async (c) => {
+  const b = await c.req.json(), e = (await people()).find((x) => x.employee_id === text(b.employee_id, 20).toUpperCase());
+  if (!e) return c.json(no('Mã nhân viên không đúng. Tìm nhân viên theo tên trước.'));
+  const metrics = await metricsOf(e), want = fold(b.metric);
+  const exact = metrics.filter((m) => fold(m.metric) === want), near = metrics.filter((m) => want && (fold(m.metric).includes(want) || want.includes(fold(m.metric))));
+  const m = exact[0] || (near.length === 1 ? near[0] : null);
+  if (!m) return c.json(no(`${e.full_name} (${e.job_title}) không có chỉ tiêu này. Các chỉ tiêu đang dùng: ${metrics.map((x) => `${x.metric} (${x.unit})`).join('; ') || 'chưa có, HR cần nhập lần đầu ở trang KPI'}.`));
+  const now = weekVN(), period = text(b.period, 10).toUpperCase() || now;
+  if (!/^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(period) || period > now) return c.json(no(`Tuần không hợp lệ. Tuần hiện tại là ${now}, không nhập trước cho tuần sau.`));
+  const actual = num(b.actual), target = num(b.target) > 0 ? num(b.target) : m.target;
+  if (!Number.isFinite(actual) || actual < 0) return c.json(no('Chưa có số đạt được, hãy hỏi lại HR.'));
+  const [old] = await sql`select actual::float as actual, target::float as target from public.kpi_records where employee_id = ${e.employee_id} and period = ${period} and metric = ${m.metric}`;
+  const rate = Math.round(actual / target * 100), warn = [];
+  if (rate > 200) warn.push('Kết quả gấp hơn 2 lần mục tiêu, bạn kiểm tra lại số.');
+  if (target !== m.target) warn.push(`Mục tiêu khác mức đang dùng (${m.target} ${m.unit}).`);
+  return c.json({ ok: true, accepted: true, draft: { type: 'kpi', employee_id: e.employee_id, full_name: e.full_name, job_title: e.job_title, period, metric: m.metric, unit: m.unit, target, actual, rate, old: old || null, warnings: warn } });
