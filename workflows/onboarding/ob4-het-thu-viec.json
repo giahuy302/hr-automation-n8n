@@ -1,0 +1,565 @@
+{
+  "id": "hrOB4HetThuViec1",
+  "name": "OB4 · Rà soát hết thử việc",
+  "nodes": [
+    {
+      "id": "ce058d48-4b88-55db-b5d7-68de0fdf5211",
+      "name": "Giới thiệu luồng",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -224
+      ],
+      "parameters": {
+        "content": "## OB4 · Rà soát hết thử việc\n9:00 mỗi ngày. Backend kiểm tra ai đủ ngày, xong checklist và đào tạo. AI viết nhận xét tổng kết, backend kiểm tra lại điều kiện rồi mới chuyển chính thức.\nNgười đủ ngày nhưng còn thiếu việc được nhắc HR vào thứ Hai.\n\n**Phụ trách:** Văn An (WF2)",
+        "width": 780,
+        "height": 240,
+        "color": 5
+      }
+    },
+    {
+      "id": "612c3dbb-a92d-5ea3-9e71-e8bf6046dceb",
+      "name": "Ghi chú 12",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "content": "### Hỏi backend",
+        "width": 221,
+        "height": 228,
+        "color": 5
+      }
+    },
+    {
+      "id": "da89fedc-fef1-5542-bf4e-ecd4b8252cf8",
+      "name": "Ghi chú 13",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        460,
+        106
+      ],
+      "parameters": {
+        "content": "### Đủ điều kiện: tổng kết và chuyển chính thức",
+        "width": 1365,
+        "height": 436,
+        "color": 6
+      }
+    },
+    {
+      "id": "0cad5ab7-1733-5641-b9d1-1bdaa612e35c",
+      "name": "Ghi chú 14",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        460,
+        638
+      ],
+      "parameters": {
+        "content": "### Đủ ngày nhưng còn thiếu việc",
+        "width": 481,
+        "height": 228,
+        "color": 3
+      }
+    },
+    {
+      "id": "876dd8cc-bc2f-5491-a050-b4acd4696e95",
+      "name": "9:00 mỗi ngày",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8436b9c5-d197-53ad-8e3a-21fd8bc1e1aa",
+      "name": "1 · Lấy nhân viên thử việc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://api:8000/api/n8n/probation",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "5abfdec0-ab21-555a-8133-9e182c70c14f",
+      "name": "2 · Có ai đủ điều kiện?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        186.0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "14831c50-6e60-550a-b23a-daf837125dd8",
+              "leftValue": "={{ $json.eligible_count > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6140c87b-6b80-5d84-97dd-51e449951f04",
+      "name": "3 · Tách từng nhân viên",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        780,
+        186.0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "eligible",
+        "options": {}
+      }
+    },
+    {
+      "id": "db358002-992f-5b91-b170-b5bf1800e581",
+      "name": "4 · AI viết nhận xét tổng kết",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1040,
+        186.0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Nhân viên: {{ $json.full_name }}, vị trí {{ $json.job_title }}, {{ $json.days_worked }} ngày làm việc\nChecklist: {{ $json.task_done }}/{{ $json.task_total }}; khoá học: {{ $json.course_done }}/{{ $json.course_total }}\nKPI trung bình: {{ $json.kpi_avg ?? 'chưa có' }}%; hài lòng trung bình: {{ $json.satisfaction_avg ?? 'chưa có' }}/5",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Bạn là trợ lý nhân sự của ABC Tech. Viết nhận xét tổng kết thử việc bằng tiếng Việt cho HR đọc, tối đa 60 từ, chỉ dựa trên số liệu được cung cấp, không suy đoán thêm."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ac502534-c864-5723-bd96-258472ad4c5f",
+      "name": "Gemini · AI viết nhận xét tổng kết",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1014.0,
+        395.0
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hrGeminiXoayKey1",
+          "name": "Gemini xoay 3 key (qua endpoint)"
+        }
+      }
+    },
+    {
+      "id": "f5900a29-3ac0-5cd8-b063-2f1c1ca51579",
+      "name": "Khuôn kết quả · AI viết nhận xét tổng kết",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1170.0,
+        395.0
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"nhan_xet\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"nhan_xet\"\n  ]\n}"
+      }
+    },
+    {
+      "id": "29029848-7f83-5957-b31c-cdfd66bb5792",
+      "name": "5 · Backend chuyển chính thức",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1404.0,
+        186.0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/api/n8n/employees/{{ $('3 · Tách từng nhân viên').item.json.employee_id }}/confirm",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "a240979c-0a36-5e3a-b635-a116e6585a69",
+      "name": "6 · Soạn thư báo HR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664.0,
+        186.0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $json, hr = $('1 · Lấy nhân viên thử việc').first().json;\nlet nx = ''; try { nx = $('4 · AI viết nhận xét tổng kết').item.json.output.nhan_xet; } catch (e) { /* AI lỗi thì gửi số liệu */ }\nreturn { json: { to: hr.hr_email, subject: '[Hết thử việc] ' + x.full_name + ' đã chuyển chính thức', html: thu('Nhân viên hoàn tất thử việc', p('<b>' + esc(x.full_name) + '</b> (' + esc(x.employee_id) + ') · ' + esc(x.job_title) + ' · bắt đầu ' + ngay(x.start_date))\n  + '<ul><li>Checklist: ' + x.task_done + '/' + x.task_total + '</li><li>Khoá học: ' + x.course_done + '/' + x.course_total + '</li></ul>' + (nx ? p('Nhận xét: ' + esc(nx)) : '') + p('Đề nghị HR hoàn tất hợp đồng chính thức.') + nut(hr.portal_url, 'Mở hồ sơ nhân viên')) } };"
+      }
+    },
+    {
+      "id": "bf941d4b-c045-5ac0-8d7e-483e8f1e95b4",
+      "name": "8 · Gửi thư",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2184,
+        300
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ABC Tech | Nhân sự",
+          "replyTo": "hr@abctech.example"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fw6f1aLTh9rJ2pbq",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "f7c670c9-b591-5b25-bd21-9a140dde5610",
+      "name": "2b · Thứ Hai và có người bị chậm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        718.0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "351eb578-bf75-5d86-a5e1-f48180678b09",
+              "leftValue": "={{ $json.late_count > 0 && $now.weekday === 1 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "77d6d3b8-899b-5fbe-96a8-62bce4401689",
+      "name": "3b · Soạn thư nhắc HR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        718.0
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $input.first().json;\nreturn [{ json: { to: x.hr_email, subject: '[Thử việc] ' + x.late_count + ' nhân viên đủ ngày nhưng chưa đủ điều kiện', html: thu('Nhân viên đã đủ ngày thử việc', '<ul>' + x.late.map((e) => '<li><b>' + esc(e.full_name) + '</b>: ' + esc(e.missing) + '</li>').join('') + '</ul>' + nut(x.portal_url, 'Xem nhân viên')) } }];"
+      }
+    },
+    {
+      "id": "794f7072-6e75-55fc-98c1-188e0e5dea11",
+      "name": "7 · Có gửi thư thật không?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1924,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2dbb7f0-930c-5cd0-a1e5-c6fe06e184a8",
+              "leftValue": "={{ $('1 · Lấy nhân viên thử việc').first().json.dry_run !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8e396987-b604-5965-9701-0db55bbc55f3",
+      "name": "Chế độ chạy thử: không gửi thư",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2184,
+        490
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Gemini · AI viết nhận xét tổng kết": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "4 · AI viết nhận xét tổng kết",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Khuôn kết quả · AI viết nhận xét tổng kết": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "4 · AI viết nhận xét tổng kết",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9:00 mỗi ngày": {
+      "main": [
+        [
+          {
+            "node": "1 · Lấy nhân viên thử việc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 · Lấy nhân viên thử việc": {
+      "main": [
+        [
+          {
+            "node": "2 · Có ai đủ điều kiện?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "2b · Thứ Hai và có người bị chậm?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 · Có ai đủ điều kiện?": {
+      "main": [
+        [
+          {
+            "node": "3 · Tách từng nhân viên",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 · Tách từng nhân viên": {
+      "main": [
+        [
+          {
+            "node": "4 · AI viết nhận xét tổng kết",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 · AI viết nhận xét tổng kết": {
+      "main": [
+        [
+          {
+            "node": "5 · Backend chuyển chính thức",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 · Backend chuyển chính thức": {
+      "main": [
+        [
+          {
+            "node": "6 · Soạn thư báo HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6 · Soạn thư báo HR": {
+      "main": [
+        [
+          {
+            "node": "7 · Có gửi thư thật không?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2b · Thứ Hai và có người bị chậm?": {
+      "main": [
+        [
+          {
+            "node": "3b · Soạn thư nhắc HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3b · Soạn thư nhắc HR": {
+      "main": [
+        [
+          {
+            "node": "7 · Có gửi thư thật không?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7 · Có gửi thư thật không?": {
+      "main": [
+        [
+          {
+            "node": "8 · Gửi thư",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chế độ chạy thử: không gửi thư",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true,
+    "errorWorkflow": "hrChungLoi000001"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
