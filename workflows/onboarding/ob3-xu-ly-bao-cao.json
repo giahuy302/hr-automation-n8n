@@ -1,0 +1,620 @@
+{
+  "id": "hrOB3XuLyBaoCao1",
+  "name": "OB3 · Xử lý báo cáo đầu việc",
+  "nodes": [
+    {
+      "id": "3b920e87-e818-5900-bc64-dbbd03918b11",
+      "name": "Giới thiệu luồng",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -300
+      ],
+      "parameters": {
+        "content": "## OB3 · Xử lý báo cáo đầu việc\nNhân viên nộp kết quả trên web: chép bằng chứng sang Drive rồi mời HR duyệt. HR duyệt trên cổng: báo kết quả cho nhân viên.\nHR xem được bằng chứng trên cổng ngay cả khi luồng này chưa chạy.\n\n**Phụ trách:** Văn An (WF2)",
+        "width": 780,
+        "height": 240,
+        "color": 5
+      }
+    },
+    {
+      "id": "1a14ebdc-317d-5f41-a5c5-bb2def0d712f",
+      "name": "Ghi chú 12",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "content": "### Đọc đầu việc",
+        "width": 481,
+        "height": 228,
+        "color": 5
+      }
+    },
+    {
+      "id": "b1208676-7562-50c8-8f57-6bfd69359818",
+      "name": "Ghi chú 13",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        980,
+        30
+      ],
+      "parameters": {
+        "content": "### Chép bằng chứng sang Drive",
+        "width": 1261,
+        "height": 228,
+        "color": 6
+      }
+    },
+    {
+      "id": "dc91d057-e264-5ee9-993e-99f7ee5d9ddc",
+      "name": "Ghi chú 14",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        391
+      ],
+      "parameters": {
+        "content": "### Báo kết quả cho nhân viên",
+        "width": 221,
+        "height": 228,
+        "color": 4
+      }
+    },
+    {
+      "id": "7a44cf89-b64e-5b42-9c12-9c2dc3fdccbd",
+      "name": "Việc mới: có báo cáo hoặc kết quả duyệt",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "dc3302d6-f411-5e75-b885-224939c17b68",
+      "name": "1 · Lấy đầu việc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8000/api/n8n/tasks/{{ $json.entity_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "ca953940-15f8-5d34-8489-b26bfdb9ada8",
+      "name": "2 · Nhân viên nộp hay HR đã duyệt?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1b26324b-d612-5761-a164-a7c0628909c8",
+                    "leftValue": "={{ $('Việc mới: có báo cáo hoặc kết quả duyệt').first().json.type }}",
+                    "rightValue": "task.submitted",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Nhân viên nộp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a1a53851-7b22-5d48-925f-96bbd7848d37",
+                    "leftValue": "={{ $('Việc mới: có báo cáo hoặc kết quả duyệt').first().json.type }}",
+                    "rightValue": "task.reviewed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HR đã duyệt"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c837621c-5b7e-595f-896c-3bb4b965c02c",
+      "name": "3 · Có tệp đính kèm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        205.0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f20eb219-9da1-51a5-824a-109a28d6a808",
+              "leftValue": "={{ $('1 · Lấy đầu việc').first().json.files.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "49f24e3c-7035-5ab2-a405-eb50a4616932",
+      "name": "4 · Tách từng tệp",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        110
+      ],
+      "parameters": {
+        "fieldToSplitOut": "files",
+        "options": {}
+      }
+    },
+    {
+      "id": "18d5140e-48f7-5fdb-976b-d4287b85f0d2",
+      "name": "5 · Tải tệp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        110
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "tep"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "f3eb242d-2a41-5811-b2a5-3be3d35042f2",
+      "name": "6 · Lưu vào Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1560,
+        110
+      ],
+      "parameters": {
+        "inputDataFieldName": "tep",
+        "name": "={{ $('4 · Tách từng tệp').item.json.name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('1 · Lấy đầu việc').first().json.drive_folder_id }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "7hF7yoih5CImFHH5",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "id": "de4fe535-a191-5dac-a5f1-262a36cf0779",
+      "name": "7 · Gom link Drive",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        110
+      ],
+      "parameters": {
+        "jsCode": "const files = $input.all().map((i) => i.json).filter((x) => x.id).map((x) => ({ name: x.name, url: 'https://drive.google.com/file/d/' + x.id + '/view' }));\nreturn [{ json: { files } }];"
+      }
+    },
+    {
+      "id": "8ac5c49e-fc75-56eb-8c9f-c2336793c170",
+      "name": "8 · Gửi link về backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2080,
+        110
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "=http://api:8000/api/n8n/tasks/{{ $('1 · Lấy đầu việc').first().json.task_id }}/proof",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "8d422f6e-34af-5b79-b6b7-a967c4a082ec",
+      "name": "9 · Soạn thư mời HR duyệt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2340,
+        205.0
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $('1 · Lấy đầu việc').first().json;\nlet tep = []; try { tep = $('7 · Gom link Drive').first().json.files; } catch (e) { /* không có tệp */ }\nconst ds = tep.concat(x.links);\nreturn [{ json: { to: x.hr_email, subject: '[Chờ duyệt] ' + x.full_name + ' — ' + x.task_name,\n  html: thu('Có kết quả onboarding chờ duyệt', p('<b>' + esc(x.full_name) + '</b> (' + esc(x.employee_id) + ', ' + esc(x.department) + ') báo đã xong việc <b>' + esc(x.task_name) + '</b>, hạn ' + ngay(x.due_date) + '.')\n    + (x.employee_note ? p('Mô tả: “' + esc(x.employee_note) + '”') : '') + (ds.length ? '<ul>' + ds.map((f) => '<li><a href=\"' + esc(f.url) + '\">' + esc(f.name) + '</a></li>').join('') + '</ul>' : '') + nut(x.portal_url, 'Duyệt trên cổng HR')) } }];"
+      }
+    },
+    {
+      "id": "86c2a667-4ae3-5d76-a0a6-8c4b6825d452",
+      "name": "3b · Soạn thư kết quả cho nhân viên",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        471.0
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $('1 · Lấy đầu việc').first().json, dat = x.hr_review === 'approved';\nreturn [{ json: { to: x.mail_to, subject: (dat ? '[Đã duyệt] ' : '[Cần bổ sung] ') + x.task_name,\n  html: thu(dat ? 'HR đã duyệt đầu việc của bạn' : 'Đầu việc cần bổ sung', p('Chào ' + esc(x.full_name) + ',') + p(dat ? 'Việc <b>' + esc(x.task_name) + '</b> đã hoàn tất.' : 'HR đã xem kết quả việc <b>' + esc(x.task_name) + '</b> và cần bạn bổ sung.')\n    + (x.hr_note ? p('Nhận xét của HR: “' + esc(x.hr_note) + '”') : '') + (dat ? '' : nut(x.report_url, 'Nộp lại kết quả'))) } }];"
+      }
+    },
+    {
+      "id": "20138711-16fb-5c09-b099-2a2c2e6d8e0a",
+      "name": "11 · Gửi thư",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2860,
+        338
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ABC Tech | Nhân sự",
+          "replyTo": "hr@abctech.example"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fw6f1aLTh9rJ2pbq",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "e4fa2577-1a59-5fa2-b5ec-23000a4e4766",
+      "name": "10 · Có gửi thư thật không?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2600,
+        338
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a5c6d9c4-45a1-5d26-8d48-d3f60c51b7a7",
+              "leftValue": "={{ $('1 · Lấy đầu việc').first().json.dry_run !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5858fad1-9e3b-5794-84d1-28c49c8c3045",
+      "name": "Chế độ chạy thử: không gửi thư",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2860,
+        528
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Việc mới: có báo cáo hoặc kết quả duyệt": {
+      "main": [
+        [
+          {
+            "node": "1 · Lấy đầu việc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 · Lấy đầu việc": {
+      "main": [
+        [
+          {
+            "node": "2 · Nhân viên nộp hay HR đã duyệt?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 · Nhân viên nộp hay HR đã duyệt?": {
+      "main": [
+        [
+          {
+            "node": "3 · Có tệp đính kèm?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3b · Soạn thư kết quả cho nhân viên",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 · Có tệp đính kèm?": {
+      "main": [
+        [
+          {
+            "node": "4 · Tách từng tệp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "9 · Soạn thư mời HR duyệt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 · Tách từng tệp": {
+      "main": [
+        [
+          {
+            "node": "5 · Tải tệp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 · Tải tệp": {
+      "main": [
+        [
+          {
+            "node": "6 · Lưu vào Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6 · Lưu vào Drive": {
+      "main": [
+        [
+          {
+            "node": "7 · Gom link Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7 · Gom link Drive": {
+      "main": [
+        [
+          {
+            "node": "8 · Gửi link về backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8 · Gửi link về backend": {
+      "main": [
+        [
+          {
+            "node": "9 · Soạn thư mời HR duyệt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9 · Soạn thư mời HR duyệt": {
+      "main": [
+        [
+          {
+            "node": "10 · Có gửi thư thật không?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3b · Soạn thư kết quả cho nhân viên": {
+      "main": [
+        [
+          {
+            "node": "10 · Có gửi thư thật không?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 · Có gửi thư thật không?": {
+      "main": [
+        [
+          {
+            "node": "11 · Gửi thư",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chế độ chạy thử: không gửi thư",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true,
+    "errorWorkflow": "hrChungLoi000001"
+  },
+  "pinData": {
+    "Việc mới: có báo cáo hoặc kết quả duyệt": [
+      {
+        "json": {
+          "event_id": 0,
+          "type": "task.submitted",
+          "entity_id": "OB-0010",
+          "payload": {}
+        }
+      }
+    ]
+  },
+  "active": false,
+  "tags": []
+}
