@@ -1,11 +1,12 @@
-// Các hàm tổng hợp số liệu thống kê (phễu tuyển dụng, onboarding, KPI) ở phía client.
 import { addDays, isoWeek, today } from './format.js';
 
 // Các số liệu tổng hợp, luôn tính từ từng dòng dữ liệu (không gõ tay số tổng).
 const RANK = { received: 0, awaiting_hr: 1, hr_overdue: 1, on_hold: 1, rejected: 1, withdrawn: 1, awaiting_candidate: 2, needs_scheduling: 2, interview_scheduled: 2, interviewed: 3, hired: 4 };
 
+// Bước xa nhất hồ sơ từng tới, kể cả khi sau đó không được nhận
+const furthest = (c) => Math.max(RANK[c.status], ...(c.events || []).map((e) => RANK[e.to_status] ?? 0));
 export function funnel(list) {
-  const reach = (r) => list.filter((c) => RANK[c.status] >= r).length;
+  const far = list.map(furthest), reach = (r) => far.filter((x) => x >= r).length;
   const rows = [
     { label: 'Nộp hồ sơ', n: reach(0) },
     { label: 'AI đã đánh giá', n: reach(1) },
@@ -49,7 +50,7 @@ function shortNames(people) {
   return people.map((p) => (people.filter((x) => last(x, 1) === last(p, 1)).length > 1 ? last(p, 2) : last(p, 1)));
 }
 
-// Biểu đồ KPI (WF3): lấy tối đa 3 nhân viên có số liệu gần nhất trên 4 tuần ISO gần nhất
+// Biểu đồ KPI: tối đa 3 người có số liệu gần nhất, 4 kỳ gần nhất
 export function kpiSeries(kpi, employeeById) {
   const periods = periodsOf(kpi);
   const ids = [...new Set([...kpi].filter((k) => periods.includes(k.period)).sort((a, b) => b.period.localeCompare(a.period) || a.emp.localeCompare(b.emp)).map((k) => k.emp))]
@@ -64,7 +65,6 @@ export function kpiSeries(kpi, employeeById) {
   return { names, ids, data, periods };
 }
 
-// Tổng hợp điểm hài lòng trung bình theo tuần và đếm số phản hồi theo từng chủ đề
 export function satisfaction(feedback, TOPIC) {
   const periods = periodsOf(feedback);
   const data = periods.map((p) => {
