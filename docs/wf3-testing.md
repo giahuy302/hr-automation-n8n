@@ -57,3 +57,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf3-phan-hoi
 
 - Đối chiếu `isoWeek`, `shortDate` và `today` trong `frontend/src/format.js` khi máy client đặt múi giờ khác UTC+7.
 - Xác nhận nhãn tuần `YYYY-Www` và kiểm tra trễ hạn `due < today()` nhất quán với dữ liệu Postgres.
+
+## Tổng kết smoke test cuối kỳ (WF3 & HR Portal)
+
+- Xác nhận toàn bộ luồng gửi phản hồi -> AI phân tích -> HR duyệt -> tạo `support_actions` -> hoàn tất hoạt động ổn định.
+- Kiểm tra các thao tác KPI và biểu đồ trên `frontend/src/pages/Feedback.jsx` hiển thị đúng dữ liệu từ Postgres.
