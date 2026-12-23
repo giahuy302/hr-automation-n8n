@@ -57,3 +57,8 @@ Tài liệu ghi nhận các kịch bản kiểm thử cho workflow `wf2-onboardi
 
 - Thử lọc theo phòng ban và tìm theo tên trên `frontend/src/pages/Employees.jsx`: thẻ nhân viên cập nhật đúng trạng thái trễ/vướng/đúng tiến độ.
 - Đối chiếu số ngày thử việc còn lại (`daysBetween`) và tiến độ checklist với dữ liệu trong Postgres.
+
+## Tổng kết smoke test cuối kỳ (WF2 & Onboarding)
+
+- Xác nhận luồng khép kín: ứng viên `hired` -> tạo `employees`/`onboarding_tasks`/`trainings` -> nhắc việc -> nộp báo cáo -> HR duyệt -> đủ điều kiện chuyển `official` hoạt động ổn định.
+- Kiểm tra giao diện `frontend/src/pages/Onboarding.jsx` và `frontend/src/pages/Employees.jsx` đồng bộ đúng dữ liệu với Postgres.
