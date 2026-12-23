@@ -39,3 +39,5 @@ Ghi nhận các đợt kiểm thử luồng n8n, Supabase RLS và giao diện HR
 ## Đợt 8 — Tổng kiểm tra cuối kỳ
 
 - Kiểm tra lại toàn bộ tài liệu hướng dẫn cài đặt, biến môi trường và build frontend.
+
+- Chi tiết các kịch bản kiểm thử WF3 được tách riêng tại [wf3-testing.md](wf3-testing.md).
