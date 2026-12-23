@@ -1,8 +1,8 @@
-// Cấu hình hằng số và nhãn hiển thị tiếng Việt cho toàn bộ HR Portal.
 // Từ điển dùng chung cho giao diện; mã trạng thái khớp bảng candidate_statuses và các ràng buộc trong DB.
 
-// Lịch Google mà WF1 đọc chỗ trống và tạo sự kiện phỏng vấn (nhúng ở trang Lịch phỏng vấn)
-export const HR_CALENDAR_ID = 'whateverholding246@gmail.com';
+// Email phòng Nhân sự: địa chỉ liên hệ trên các trang công khai, tài khoản khi gõ "admin", và lịch Google hiện ở trang Lịch phỏng vấn
+export const HR_EMAIL = import.meta.env.VITE_HR_EMAIL || 'hr@abctech.example';
+export const HAS_CALENDAR = !HR_EMAIL.endsWith('.example'); // địa chỉ mẫu thì chưa có lịch Google thật
 
 export const STATUS = {
   received: { label: 'AI đang đọc CV', tone: 'neutral' },
@@ -27,6 +27,8 @@ export const COLUMNS = [
   { id: 'hired', label: 'Nhận việc', hint: 'Tự chuyển sang onboarding', statuses: ['hired'] },
   { id: 'rejected', label: 'Không phù hợp', hint: 'Đã gửi thư cảm ơn', statuses: ['rejected', 'withdrawn'] },
 ];
+// Trạng thái HR phải quyết ngay; hồ sơ tạm giữ cùng cột nhưng không tính vào số chờ duyệt
+export const NEEDS_HR = ['awaiting_hr', 'hr_overdue'];
 export const columnOf = (status) => (COLUMNS.find((c) => c.statuses.includes(status)) || COLUMNS[0]).id;
 
 export const TOPIC = { training: 'Đào tạo', tools: 'Công cụ', schedule: 'Lịch làm việc', workload: 'Khối lượng việc', environment: 'Môi trường làm việc', other: 'Khác' };
