@@ -49,3 +49,28 @@ export default function Training() {
                 );
               })}
             </div>
+          </Card>
+        ))}
+
+        {show === 'catalog' && <Card span={12}>
+          <CardHead title="Danh mục khoá học" meta="AI chỉ được gợi ý thêm khoá có trong danh mục này" />
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th style={{ paddingLeft: 0 }}>Khoá học</th><th className="n">Thời lượng</th><th className="n">Đang học</th><th className="n" style={{ paddingRight: 0 }}>Đã xong</th></tr></thead>
+              <tbody>
+                {catalog.map((c) => (
+                  <tr key={c.id}>
+                    <td style={{ paddingLeft: 0 }}><b style={{ fontWeight: 600 }}>{c.name}</b> <small className="muted">· {c.id}</small></td>
+                    <td className="n num">{c.hours ? `${c.hours} giờ` : '—'}</td>
+                    <td className="n num">{c.learning || '—'}</td>
+                    <td className="n num" style={{ paddingRight: 0 }}>{c.finished || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>}
+      </div>
+    </>
+  );
+}
