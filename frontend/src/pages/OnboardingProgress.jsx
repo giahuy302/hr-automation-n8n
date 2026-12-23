@@ -43,3 +43,27 @@ export default function OnboardingProgress() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </Card>
+
+        <Card span={12}>
+          <CardHead title="Sắp hết thử việc" meta={`Trong 30 ngày tới, tính ${settings.probation_days || 90} ngày kể từ ngày vào làm. Đủ điều kiện thì hệ thống tự chuyển chính thức lúc 09:00.`} />
+          {ending.length === 0 && <Empty>Không có ai hết thử việc trong 30 ngày tới.</Empty>}
+          <div className="list two-col">
+            {ending.map((p) => {
+              const days = daysBetween(today(), p.probationEnd), rest = p.total - p.done;
+              return (
+                <div className="item" key={p.id}>
+                  <Avatar name={p.name} size={36} />
+                  <div className="item-main"><div className="item-title">{p.name}</div><div className="item-sub">{p.total && !rest ? 'Đã xong checklist' : `Còn ${rest} đầu việc checklist`}</div></div>
+                  <span className="num item-end" style={{ fontWeight: 700 }}>{shortDate(p.probationEnd)}<small> · {days < 0 ? `quá ${-days} ngày` : days === 0 ? 'hôm nay' : `còn ${days} ngày`}</small></span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+}
