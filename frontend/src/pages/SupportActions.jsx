@@ -36,3 +36,22 @@ export default function SupportActions() {
                   <Btn size="sm" icon={Check} onClick={() => open(a, 'done')}>Xong</Btn>
                   <Btn size="sm" kind="plain" onClick={() => open(a, 'cancelled')}>Huỷ</Btn>
                 </>}
+              </div>
+            );
+          })}
+        </div>
+        <Dialog open={!!pending} onClose={() => !busy && setPending(null)} title={pending ? (pending.status === 'done' ? `Đánh dấu xong ${pending.a.id}?` : `Huỷ ${pending.a.id}?`) : ''}
+          actions={<><Btn kind="plain" onClick={() => setPending(null)} disabled={busy}>Đóng</Btn>
+            <Btn kind={pending?.status === 'done' ? 'primary' : 'danger'} disabled={busy}
+              onClick={async () => { if (await run(() => setActionStatus(pending.a, pending.status, note.trim()), pending.status === 'done' ? `Đã đánh dấu xong ${pending.a.id}` : `Đã huỷ ${pending.a.id}`, 'Chưa cập nhật được việc hỗ trợ')) setPending(null); }}>
+              {busy ? 'Đang lưu…' : pending?.status === 'done' ? 'Đánh dấu xong' : 'Huỷ việc này'}</Btn></>}>
+          {pending && <>
+            <p>{pending.a.title}</p>
+            <p className="muted" style={{ fontSize: 13 }}>Chỉ cập nhật trong hệ thống, không gửi email.</p>
+            <label className="field"><span>Ghi chú <small>(không bắt buộc)</small></span><textarea className="input" value={note} onChange={(e) => setNote(e.target.value)} style={{ minHeight: 64 }} /></label>
+          </>}
+        </Dialog>
+      </Card>
+    </>
+  );
+}
