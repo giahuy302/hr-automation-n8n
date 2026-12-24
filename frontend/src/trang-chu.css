@@ -1,0 +1,38 @@
+/* Trang giới thiệu cho ứng viên. Dùng chung màu và chữ với cả hệ thống, mọi lớp bắt đầu bằng lp- nên không ảnh hưởng trang khác. */
+.lp { background: #fff; font-size: 16px; line-height: 1.6; }
+.lp-wrap { max-width: 1160px; margin: 0 auto; padding-inline: 24px; box-sizing: content-box; }
+.lp h1, .lp h2 { letter-spacing: -0.02em; text-wrap: balance; }
+.lp h2 { font-size: clamp(28px, 3.2vw, 36px); line-height: 1.25; }
+.lp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 64px; align-items: start; }
+
+.lp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding-block: 20px; }
+.lp-brand { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; }
+.lp-top nav { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.lp-top nav button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 500; cursor: pointer; }
+.lp-top nav button:hover { color: var(--navy-2); text-decoration: underline; text-underline-offset: 5px; }
+
+.lp-hero { background: var(--ground); }
+.lp-hero > .lp-wrap { padding-block: 72px 80px; }
+.lp-lead { display: grid; gap: 24px; justify-items: start; }
+.lp-lead h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1.16; letter-spacing: -0.03em; font-weight: 700; }
+.lp-lead h1 span { display: block; text-wrap: balance; }
+.lp-hero .lp-lead { padding-top: 16px; }
+.lp-lead p { max-width: 46ch; font-size: 18px; color: var(--ink-2); overflow-wrap: anywhere; }
+.lp-lead p a { color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.lp-cta { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--navy); color: #fff; font-weight: 600; transition: background-color 200ms; }
+.lp-cta:hover { background: var(--navy-2); }
+
+.lp-roles { display: grid; padding: 12px; border-radius: 22px; background: #fff; box-shadow: var(--lift); }
+.lp-roles h2 { padding: 14px 16px 10px; font-size: 16px; letter-spacing: 0; font-weight: 600; }
+.lp-roles-note { padding: 8px 16px 20px; color: var(--ink-2); }
+.lp-role > button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 10px 16px; border: 0; border-radius: 14px; background: none; text-align: left; cursor: pointer; transition: background-color 200ms; }
+.lp-role > button:hover, .lp-role > button[aria-expanded="true"] { background: var(--mist-2); }
+.lp-role b { font-weight: 600; }
+.lp-role > button b, .lp-role > button span small { display: block; }
+.lp-role small { font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.lp-role > button > small { white-space: nowrap; }
+.lp-role-more { display: grid; gap: 12px; padding: 8px 16px 18px; font-size: 15px; }
+.lp-role-more p:first-child { color: var(--ink-2); }
+.lp-role-more a { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+.lp-block { padding-block: 88px; }
