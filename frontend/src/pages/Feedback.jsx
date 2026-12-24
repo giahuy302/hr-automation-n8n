@@ -83,3 +83,33 @@ function Inbox() {
 
 export default function Feedback() {
   const { feedback } = useStore();
+  const sat = satisfaction(feedback, TOPIC);
+  const pending = feedback.filter((x) => x.status === 'pending_hr').length;
+  const last = sat.data.at(-1);
+
+  return (
+    <>
+      <PageHeader eyebrow="Phản hồi & KPI" title="Phản hồi" sub={<>{pending ? <><b>{pending} phản hồi</b> đang cần hỗ trợ và chờ bạn duyệt. </> : 'Không còn đề xuất hỗ trợ nào chờ duyệt. '}{last?.avg != null && <>Mức hài lòng tuần {last.p.slice(1)} là <b>{one(last.avg)}/5</b>. </>}Nhân viên nhận thư mời gửi phản hồi vào 15:00 thứ Sáu.</>} />
+
+      <div className="bento">
+        <Inbox />
+        <Card span={7}>
+          <CardHead title="Mức hài lòng" meta="Trung bình mỗi tuần, thang 1–5" />
+          {sat.data.length ? <SatisfactionArea data={sat.data} height={220} /> : <Empty>Chưa có phản hồi nào.</Empty>}
+        </Card>
+        <Card span={5}>
+          <CardHead title="Chủ đề phản hồi" meta="AI xếp chủ đề cho từng phản hồi" />
+          {sat.topics.length === 0 && <Empty>Chưa có phản hồi nào.</Empty>}
+          <div className="list">
+            {sat.topics.map((t) => (
+              <div className="item" key={t.label} style={{ minHeight: 44, padding: '8px 0' }}>
+                <span className="item-main">{t.label}</span>
+                <span style={{ width: '45%' }}><span className="progress"><span className="progress-track"><span style={{ width: `${(t.n / sat.topics[0].n) * 100}%` }} /></span><span className="progress-figure">{t.n}</span></span></span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+}
