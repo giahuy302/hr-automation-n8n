@@ -1,0 +1,763 @@
+{
+  "id": "hrTD2MoiChonGio1",
+  "name": "TD2 · Xếp lịch phỏng vấn",
+  "nodes": [
+    {
+      "id": "f99f3d85-6a67-5f26-85a9-0f1b9cddc89e",
+      "name": "Giới thiệu luồng",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "parameters": {
+        "content": "## TD2 · Xếp lịch phỏng vấn\nMột luồng cho cả việc xếp lịch, chạy hai lần cho mỗi ứng viên:\n1. **HR bấm Mời phỏng vấn:** xem lịch Google của HR, backend chọn khung giờ trống, gửi thư mời có nút chọn giờ.\n2. **Ứng viên chọn giờ trên web:** kiểm tra lại lịch HR, tạo Google Meet, báo backend, gửi thư xác nhận.\n\nGiữa hai lần luồng **không đứng chờ**: backend giữ trạng thái.\n\n**Phụ trách:** Gia Huy (WF1)",
+        "width": 780,
+        "height": 300,
+        "color": 4
+      }
+    },
+    {
+      "id": "0d4b2dba-06b7-565b-b5e8-4f5ad1d2b84b",
+      "name": "Ghi chú 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        20
+      ],
+      "parameters": {
+        "content": "### Lần 1 · Mời: tìm giờ trống và soạn thư",
+        "width": 1261,
+        "height": 440,
+        "color": 5
+      }
+    },
+    {
+      "id": "45f3180a-d1a4-5200-98bc-e75a3514e0d4",
+      "name": "Ghi chú 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        480
+      ],
+      "parameters": {
+        "content": "### Lần 2 · Chốt: kiểm tra lại giờ, tạo Meet",
+        "width": 1261,
+        "height": 440,
+        "color": 6
+      }
+    },
+    {
+      "id": "9b844afb-1c7a-517b-ba9b-41431cccfbe9",
+      "name": "Ghi chú 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2020,
+        220
+      ],
+      "parameters": {
+        "content": "### Gửi thư",
+        "width": 221,
+        "height": 228,
+        "color": 4
+      }
+    },
+    {
+      "id": "0a7ada51-c224-5148-9e27-d28dd46d6f25",
+      "name": "Việc mới: HR mời hoặc ứng viên chọn giờ",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "58310ba2-35eb-5b40-9aa7-ce57eb4db7e4",
+      "name": "1 · Lấy hồ sơ ứng viên",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8000/api/n8n/candidates/{{ $json.entity_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "bac23d05-6298-5205-91e8-bd7d212ffcd9",
+      "name": "2 · Mời hay chốt lịch?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "fbdd590f-ebe4-5a30-9c07-20de436bc841",
+                    "leftValue": "={{ $('Việc mới: HR mời hoặc ứng viên chọn giờ').first().json.type }}",
+                    "rightValue": "candidate.invited",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HR mời phỏng vấn"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9a79b6e8-4c96-5c10-b8de-4d0e72bb1235",
+                    "leftValue": "={{ $('Việc mới: HR mời hoặc ứng viên chọn giờ').first().json.type }}",
+                    "rightValue": "interview.slot_chosen",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ứng viên chọn giờ"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f3b37a57-52da-5283-bce0-9c755cb2d349",
+      "name": "3 · Đọc lịch Google của HR",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        780,
+        110
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "Lịch chính của tài khoản đang nối"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.toISO() }}",
+        "timeMax": "={{ $now.plus({ days: $json.window_days[1] + 1 }).toISO() }}",
+        "options": {
+          "recurringEventHandling": "expand",
+          "showDeleted": false
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zS7x6xNhJMoIo83s",
+          "name": "Google Calendar account"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "id": "e8a1ab2a-7f4f-5264-96d1-fe6d53e0bb7b",
+      "name": "4 · Lọc các khoảng bận",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        110
+      ],
+      "parameters": {
+        "jsCode": "// Bỏ sự kiện đã huỷ, sự kiện \"rảnh\" và lời mời HR đã từ chối\nconst moc = (d) => d?.dateTime || (d?.date ? d.date + 'T00:00:00+07:00' : null);\nconst busy = $input.all().map((i) => i.json)\n  .filter((e) => e.id && e.status !== 'cancelled' && e.transparency !== 'transparent' && !e.attendees?.some((a) => a.self && a.responseStatus === 'declined'))\n  .map((e) => ({ start: moc(e.start), end: moc(e.end) })).filter((e) => e.start && e.end);\nreturn [{ json: { busy } }];"
+      }
+    },
+    {
+      "id": "498b6307-b12f-5d34-b25a-6bf04cd312e8",
+      "name": "5 · Backend chọn khung giờ trống",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        110
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/api/n8n/candidates/{{ $('1 · Lấy hồ sơ ứng viên').first().json.candidate_id }}/invitation",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "44bb551a-a544-5bcf-bb6e-ae78de992290",
+      "name": "6 · Có giờ để mời?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1560,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "86fa2a1a-e8e3-5c78-bd1c-f65defcbf458",
+              "leftValue": "={{ $json.send === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "072890ff-8dbf-5aa0-81af-811cb66bdda8",
+      "name": "7 · Soạn thư mời",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        110
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $input.first().json;\nreturn [{ json: { to: x.email, subject: '[ABC Tech] Mời phỏng vấn — ' + x.job_title + ' | ' + x.candidate_id,\n  html: thu('Lời mời phỏng vấn', p('Chào bạn ' + esc(x.full_name) + ',') + p('Cảm ơn bạn đã quan tâm đến vị trí <b>' + esc(x.job_title) + '</b>. ABC Tech trân trọng mời bạn tham gia buổi phỏng vấn trực tuyến dài <b>' + x.minutes + ' phút</b> qua Google Meet.')\n    + p('Các khung giờ còn trống (giờ Việt Nam):') + '<ul>' + x.slots.map((s) => '<li>' + esc(gio(s.start)) + '</li>').join('') + '</ul>'\n    + p('Vui lòng chọn giờ trong vòng <b>' + x.choice_hours + ' giờ</b>. Nếu chưa có giờ phù hợp, bạn báo ngay trên trang đó.') + nut(x.choose_url, 'Chọn giờ phỏng vấn')\n    + p('Lịch chỉ được xác nhận khi bạn nhận được thư xác nhận kèm link Google Meet.')) } }];"
+      }
+    },
+    {
+      "id": "a6f4c039-2773-5b91-bfdb-b647cadd3b60",
+      "name": "Hết giờ trống: backend đã báo HR",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "bb970f4e-7148-5c5a-b816-0c00beb7666f",
+      "name": "3b · Giờ này còn trống không?",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        780,
+        570
+      ],
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "Lịch chính của tài khoản đang nối"
+        },
+        "timeMin": "={{ $json.slot.start }}",
+        "timeMax": "={{ $json.slot.end }}",
+        "options": {
+          "outputFormat": "availability"
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zS7x6xNhJMoIo83s",
+          "name": "Google Calendar account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "id": "c72823ca-6a90-5c1a-8c9c-568cef258c69",
+      "name": "4b · Còn trống?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        570
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3403c8c7-50a0-5b88-bfaa-32d718caf561",
+              "leftValue": "={{ $json.available === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "945dda8d-fb5f-59a2-9c12-d7142ba80f90",
+      "name": "5b · Tạo lịch và Google Meet",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1300,
+        570
+      ],
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "Lịch chính của tài khoản đang nối"
+        },
+        "start": "={{ $('1 · Lấy hồ sơ ứng viên').first().json.slot.start }}",
+        "end": "={{ $('1 · Lấy hồ sơ ứng viên').first().json.slot.end }}",
+        "useDefaultReminders": false,
+        "additionalFields": {
+          "attendees": [
+            "={{ $('1 · Lấy hồ sơ ứng viên').first().json.email }}"
+          ],
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          },
+          "description": "={{ 'Mã hồ sơ: ' + $('1 · Lấy hồ sơ ứng viên').first().json.candidate_id + '\\nHồ sơ trên cổng HR: ' + $('1 · Lấy hồ sơ ứng viên').first().json.portal_url }}",
+          "guestsCanInviteOthers": false,
+          "guestsCanModify": false,
+          "guestsCanSeeOtherGuests": false,
+          "id": "={{ 'abchr' + Date.parse($('1 · Lấy hồ sơ ứng viên').first().json.slot.start) + 'c' + String($('1 · Lấy hồ sơ ứng viên').first().json.candidate_id).replace(/\\D/g, '') + 'v' + $execution.id }}",
+          "sendUpdates": "all",
+          "showMeAs": "opaque",
+          "summary": "={{ 'ABC Tech | Phỏng vấn ' + $('1 · Lấy hồ sơ ứng viên').first().json.job_title + ' — ' + $('1 · Lấy hồ sơ ứng viên').first().json.full_name }}",
+          "visibility": "private"
+        },
+        "remindersUi": {
+          "remindersValues": [
+            {
+              "method": "popup",
+              "minutes": 30
+            },
+            {
+              "method": "email",
+              "minutes": 1440
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zS7x6xNhJMoIo83s",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "id": "9ec127d9-ce3a-56ba-b7d8-acfe9b86fdc7",
+      "name": "6b · Báo backend: đã có lịch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        570
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/api/n8n/candidates/{{ $('1 · Lấy hồ sơ ứng viên').first().json.candidate_id }}/interview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calendar_event_id: $json.id, meet_url: $json.hangoutLink || '' }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "dc8108b5-1267-5f7b-9e1f-9c5e982b67e2",
+      "name": "7b · Soạn thư xác nhận",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        570
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $('1 · Lấy hồ sơ ứng viên').first().json, lich = $('5b · Tạo lịch và Google Meet').first().json;\nreturn [{ json: { to: x.email, subject: '[ABC Tech] Xác nhận lịch phỏng vấn — ' + x.job_title + ' | ' + x.candidate_id,\n  html: thu('Xác nhận lịch phỏng vấn', p('Chào bạn ' + esc(x.full_name) + ',') + p('ABC Tech xác nhận buổi phỏng vấn vị trí <b>' + esc(x.job_title) + '</b>:')\n    + '<ul><li>Thời gian: <b>' + esc(gio(x.slot.start)) + '</b>, dài ' + x.interview_minutes + ' phút</li><li>Hình thức: Google Meet</li></ul>'\n    + (lich.hangoutLink ? nut(lich.hangoutLink, 'Vào phòng Google Meet') : p('Link họp nằm trong lời mời Google Calendar gửi kèm.'))\n    + p('Bạn vào trước 5 phút để kiểm tra camera và micro. Cần đổi giờ, bạn trả lời email này và ghi mã hồ sơ.')) } }];"
+      }
+    },
+    {
+      "id": "7c362b51-0823-5670-a17b-e2ecf5301481",
+      "name": "5c · Báo backend: giờ vừa bị trùng",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        760
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/api/n8n/candidates/{{ $('1 · Lấy hồ sơ ứng viên').first().json.candidate_id }}/interview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conflict: true }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "e91d19e9-edd0-5eb6-983e-595ababb284c",
+      "name": "8 · Gửi thư cho ứng viên",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2080,
+        300
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ABC Tech | Nhân sự",
+          "replyTo": "hr@abctech.example"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fw6f1aLTh9rJ2pbq",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Việc mới: HR mời hoặc ứng viên chọn giờ": {
+      "main": [
+        [
+          {
+            "node": "1 · Lấy hồ sơ ứng viên",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 · Lấy hồ sơ ứng viên": {
+      "main": [
+        [
+          {
+            "node": "2 · Mời hay chốt lịch?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 · Mời hay chốt lịch?": {
+      "main": [
+        [
+          {
+            "node": "3 · Đọc lịch Google của HR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3b · Giờ này còn trống không?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 · Đọc lịch Google của HR": {
+      "main": [
+        [
+          {
+            "node": "4 · Lọc các khoảng bận",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 · Lọc các khoảng bận": {
+      "main": [
+        [
+          {
+            "node": "5 · Backend chọn khung giờ trống",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 · Backend chọn khung giờ trống": {
+      "main": [
+        [
+          {
+            "node": "6 · Có giờ để mời?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6 · Có giờ để mời?": {
+      "main": [
+        [
+          {
+            "node": "7 · Soạn thư mời",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hết giờ trống: backend đã báo HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7 · Soạn thư mời": {
+      "main": [
+        [
+          {
+            "node": "8 · Gửi thư cho ứng viên",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3b · Giờ này còn trống không?": {
+      "main": [
+        [
+          {
+            "node": "4b · Còn trống?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4b · Còn trống?": {
+      "main": [
+        [
+          {
+            "node": "5b · Tạo lịch và Google Meet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "5c · Báo backend: giờ vừa bị trùng",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5b · Tạo lịch và Google Meet": {
+      "main": [
+        [
+          {
+            "node": "6b · Báo backend: đã có lịch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6b · Báo backend: đã có lịch": {
+      "main": [
+        [
+          {
+            "node": "7b · Soạn thư xác nhận",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b · Soạn thư xác nhận": {
+      "main": [
+        [
+          {
+            "node": "8 · Gửi thư cho ứng viên",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true,
+    "errorWorkflow": "hrChungLoi000001"
+  },
+  "pinData": {
+    "Việc mới: HR đã duyệt mời": [
+      {
+        "json": {
+          "event_id": 0,
+          "type": "candidate.invited",
+          "entity_id": "CAN-0023",
+          "payload": {}
+        }
+      }
+    ]
+  },
+  "active": false,
+  "tags": []
+}
