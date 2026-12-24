@@ -38,3 +38,33 @@ Thời gian thử việc là 90 ngày, hưởng 85% lương chính thức. Để
 
 Hệ thống kiểm tra các điều kiện này lúc 9:00 mỗi ngày. Đủ điều kiện thì hồ sơ của bạn tự chuyển sang nhân viên chính thức và Phòng Nhân sự nhận được thư báo. Còn thiếu đầu việc hoặc khóa học thì thời gian thử việc kéo dài tới khi bạn hoàn thành.
 
+## Lương và phụ cấp
+
+Lương được chuyển khoản vào ngày 5 hằng tháng cho tháng liền trước. Ngày 5 rơi vào cuối tuần thì trả vào ngày làm việc liền trước. Phiếu lương gửi qua email cá nhân cùng ngày.
+
+Phụ cấp ăn trưa là 800.000 đồng mỗi tháng, gửi xe tại tòa nhà được công ty trả toàn bộ. Có thắc mắc về phiếu lương, bạn viết cho Phòng Nhân sự trước ngày 10. Mức lương của mỗi người là thông tin riêng, không trao đổi với đồng nghiệp.
+
+## Ngày làm việc đầu tiên
+
+Bạn đến quầy lễ tân lúc 9:00, mang theo căn cước công dân, bản sao bằng cấp và số tài khoản ngân hàng. Phòng Nhân sự đón bạn, hoàn tất hồ sơ nhân sự và phát thẻ ra vào.
+
+Trong ngày đầu, bạn nhận máy tính, tài khoản email và gặp buddy khoảng 30 phút để làm quen với nhóm.
+
+## Checklist onboarding và cách báo cáo
+
+Mỗi nhân viên mới có một checklist riêng theo vị trí. Gần đến hạn mỗi đầu việc, bạn nhận email có nút Báo cáo đầu việc. Bấm nút đó để báo đã xong hoặc chưa xong, không cần đăng nhập.
+
+Báo hoàn thành thì phải kèm ít nhất một tệp hoặc một đường link làm minh chứng. Phòng Nhân sự duyệt rồi gửi kết quả qua email. Nếu bị trả lại, bạn bổ sung theo ghi chú rồi nộp lại. Đầu việc đang vướng thì chọn Chưa xong và ghi lý do để Phòng Nhân sự hỗ trợ.
+
+## Buddy và quản lý trực tiếp
+
+Buddy là đồng nghiệp cùng nhóm kèm bạn trong 30 ngày đầu, giúp bạn làm quen công cụ, quy trình và con người. Hỏi buddy trước những việc hằng ngày.
+
+Quản lý trực tiếp giao việc, đánh giá KPI và duyệt nghỉ phép. Bạn có buổi trao đổi riêng với quản lý vào khoảng ngày thứ 14 và buổi đánh giá hết thử việc vào khoảng ngày thứ 85.
+
+## Thiết bị và tài khoản
+
+Máy tính, màn hình và thẻ ra vào là tài sản công ty. Máy hỏng thì báo bộ phận IT Support qua hệ thống ticket, thường được xử lý trong 1 ngày làm việc. Làm mất hoặc làm hỏng do bất cẩn thì bồi thường theo giá trị còn lại của thiết bị.
+
+Không tự cài phần mềm lạ. Cần phần mềm mới thì tạo ticket cho IT Support, ghi rõ mục đích sử dụng.
+
