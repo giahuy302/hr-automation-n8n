@@ -36,3 +36,33 @@
 .lp-role-more a { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--navy); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 
 .lp-block { padding-block: 88px; }
+.lp-steps { margin-top: 40px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 32px 24px; }
+.lp-steps li { display: grid; align-content: start; gap: 8px; padding-top: 18px; border-top: 3px solid var(--navy); }
+.lp-steps span { font-weight: 700; color: var(--navy-2); }
+.lp-steps b { font-size: 18px; }
+.lp-steps p { font-size: 15px; color: var(--ink-2); }
+
+.lp-dark { background: var(--navy); color: #fff; }
+.lp-dark > .lp-wrap { padding-block: 88px; }
+.lp-dark p { margin-top: 16px; max-width: 44ch; color: #cfdeeb; }
+.lp-dark dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding: 16px 0; }
+.lp-dark dl > div + div { border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.lp-dark dd { font-weight: 700; }
+
+.lp-faq details { padding: 6px 0; border-top: 1px solid #c9d2dc; }
+.lp-faq details:last-child { border-bottom: 1px solid #c9d2dc; }
+.lp-faq summary { min-height: 44px; padding: 10px 0; box-sizing: border-box; font-weight: 600; cursor: pointer; }
+.lp-faq p { padding-bottom: 14px; color: var(--ink-2); }
+
+.lp-foot { background: var(--ground); font-size: 14px; color: var(--ink-2); }
+.lp-foot > .lp-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding-block: 24px; }
+.lp-foot a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--navy); }
+.lp-foot a:hover { text-decoration: underline; }
+
+@media (max-width: 1000px) { .lp-steps { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); } }
+@media (max-width: 860px) {
+  .lp-two { grid-template-columns: minmax(0, 1fr); }
+  .lp-hero > .lp-wrap { padding-block: 40px 56px; }
+  .lp-hero .lp-lead { padding-top: 0; }
+  .lp-block, .lp-dark > .lp-wrap { padding-block: 60px; }
+}
