@@ -1,0 +1,22 @@
+# Web trên máy cá nhân. Bản dùng cho máy chủ nằm ở deploy/Caddyfile.
+:80 {
+	encode zstd gzip
+
+	# Backend: chỉ mở phần dành cho người dùng. /api/n8n và /api/gemini chỉ gọi được từ trong mạng Docker.
+	@api path /api/public/* /api/auth/* /api/hr/* /api/files/* /api/health
+	handle @api {
+		request_body {
+			max_size 60MB
+		}
+		reverse_proxy api:8000
+	}
+	handle /api/* {
+		respond "Khong co duong dan nay." 404
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
