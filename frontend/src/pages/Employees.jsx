@@ -79,3 +79,65 @@ function Profile({ e }) {
       </>}
     </div>
   );
+}
+
+export default function Employees() {
+  const { employees, tasks, jobById } = useStore();
+  const people = onboarding(employees, tasks);
+  const [q, setQ] = useState('');
+  const [dept, setDept] = useState('all');
+  const [state, setState] = useState('all');
+  const [openId, setOpenId] = useState(null);
+  const deptOf = (p) => jobById[p.job]?.department || '—';
+  const depts = [...new Set(people.map(deptOf))];
+  const rows = people
+    .filter((p) => dept === 'all' || deptOf(p) === dept)
+    .filter((p) => state === 'all' || p.status === state)
+    .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const open = people.find((p) => p.id === openId);
+  const onProbation = people.filter((p) => p.status === 'probation').length;
+
+  return (
+    <>
+      <PageHeader eyebrow="Nhân sự" title="Nhân viên" sub={`${people.length} nhân viên (${onProbation} đang thử việc), ở ${depts.length} phòng ban. Bấm vào một người để xem checklist, khoá học và KPI.`} />
+      <div className="toolbar rise" style={{ '--i': 1 }}>
+        <label className="search">
+          <MagnifyingGlass size={18} weight="light" aria-hidden="true" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm nhân viên theo tên" aria-label="Tìm nhân viên" />
+        </label>
+        <Select label="Lọc theo phòng ban" value={dept} onChange={setDept} options={[{ value: 'all', label: 'Mọi phòng ban' }, ...depts.map((d) => ({ value: d, label: d }))]} />
+        <Select label="Lọc theo tình trạng" value={state} onChange={setState} options={[{ value: 'all', label: 'Mọi tình trạng' }, { value: 'probation', label: 'Đang thử việc' }, { value: 'official', label: 'Chính thức' }]} />
+        <span className="spacer" />
+        <span className="muted num">{rows.length} người</span>
+      </div>
+      <div className="bento">
+        {rows.map((p) => (
+          <Card span={4} className="emp-card" key={p.id} as="article" onClick={() => setOpenId(p.id)} onKeyDown={(ev) => ev.key === 'Enter' && setOpenId(p.id)} tabIndex={0} aria-label={`Xem ${p.name}`}>
+            <div className="emp-top">
+              <Avatar name={p.name} size={52} />
+              <div style={{ minWidth: 0, flex: 1 }}><b>{p.name}</b><small>{jobById[p.job]?.title}</small></div>
+              {p.late > 0 ? <Tag tone="neg">{p.late} việc trễ</Tag> : p.blocked > 0 ? <Tag tone="warn">{p.blocked} việc vướng</Tag> : p.status === 'official' ? <Tag>Chính thức</Tag> : <Tag tone="pos">Đúng tiến độ</Tag>}
+            </div>
+            <dl className="facts">
+              <div><dt>Phòng ban</dt><dd>{deptOf(p)}</dd></div>
+              <div><dt>Ngày vào làm</dt><dd className="num">{date(p.start)}</dd></div>
+              <div><dt>Quản lý</dt><dd>{p.manager || '—'}</dd></div>
+              {p.status === 'official'
+                ? <div><dt>Chính thức từ</dt><dd className="num">{date(p.probationEnd)}</dd></div>
+                : <div><dt>Hết thử việc</dt><dd className="num">{shortDate(p.probationEnd)} · {daysBetween(today(), p.probationEnd) >= 0 ? `còn ${daysBetween(today(), p.probationEnd)} ngày` : 'chờ xét'}</dd></div>}
+            </dl>
+            <div>
+              {p.total > 0 ? <>
+                <div className="kpi-note" style={{ marginTop: 0, marginBottom: 8 }}>Checklist onboarding · {p.done}/{p.total}</div>
+                <Progress value={p.done} total={p.total} />
+              </> : <div className="kpi-note" style={{ marginTop: 0 }}>Vào làm trước khi công ty dùng checklist</div>}
+            </div>
+          </Card>
+        ))}
+      </div>
+      <Drawer open={!!open} onClose={() => setOpenId(null)} label={open ? open.name : 'Nhân viên'}>
+        {open && <Profile e={open} />}
+      </Drawer>
+    </>
+  );
+}
