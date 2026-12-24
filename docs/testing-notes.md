@@ -35,3 +35,7 @@ Ghi nhận các đợt kiểm thử luồng n8n, Supabase RLS và giao diện HR
 ## Đợt 7 — Rà soát phân quyền HR
 
 - Thử đăng nhập bằng tài khoản không nằm trong `app_settings.hr_accounts`: hệ thống tự đăng xuất và báo không có quyền.
+
+## Đợt 8 — Tổng kiểm tra cuối kỳ
+
+- Kiểm tra lại toàn bộ tài liệu hướng dẫn cài đặt, biến môi trường và build frontend.
