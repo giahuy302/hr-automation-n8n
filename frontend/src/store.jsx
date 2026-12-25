@@ -185,3 +185,72 @@ export function moveFor(c, toCol) {
 const ORDER = ['invite', 'reinvite', 'remind', 'interviewed', 'hire', 'hold', 'reopen', 'reject'];
 export const actionsFor = (c) => ORDER.filter((k) => ACTIONS[k].allowed.includes(c.status));
 
+export function StoreProvider({ children }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [now, setNow] = useState(Date.now());
+  const timer = useRef(null);
+  const loading = useRef(false);
+  const again = useRef(false);
+
+  const load = useCallback(async () => {
+    // gộp các lần tải chồng nhau: nếu đang tải thì tải thêm một lần sau khi xong
+    if (loading.current) { again.current = true; return; }
+    loading.current = true;
+    try {
+      setData(shape(await api.fetchData()));
+      setError('');
+    } catch (e) {
+      setError(e.message || 'Không tải được dữ liệu.');
+    } finally {
+      loading.current = false;
+      if (again.current) { again.current = false; load(); }
+    }
+  }, []);
+  const reload = useCallback(() => { clearTimeout(timer.current); timer.current = setTimeout(load, 350); }, [load]);
+
+  useEffect(() => {
+    load();
+    let version = null, checking = false;
+    const check = setInterval(async () => {
+      if (checking || document.visibilityState !== 'visible') return; // tab đang ẩn thì thôi, mở lại sẽ tải
+      checking = true;
+      try { const v = await api.dataVersion(); if (version !== null && v !== version) reload(); version = v; } catch { /* mất mạng thì lần sau hỏi lại */ }
+      checking = false;
+    }, CHECK_EVERY);
+    const tick = setInterval(() => setNow(Date.now()), 30000);
+    const onVisible = () => { if (document.visibilityState === 'visible') { setNow(Date.now()); reload(); } };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(check); clearInterval(tick); clearTimeout(timer.current); document.removeEventListener('visibilitychange', onVisible); };
+  }, [load, reload]);
+
+  // Ghi xong thì tải lại ngay, không chờ lần hỏi kế tiếp
+  const act = useCallback(async (p) => { const r = await p; reload(); return r; }, [reload]);
+  const ops = useMemo(() => ({
+    runAction: (key, c, note) => act(ACTIONS[key].run(c, note)),
+    reviewTask: (t, decision, note) => act(api.reviewTask(t.id, decision, note)),
+    remindEmployee: (e) => act(api.remindEmployee(e.id)),
+    decideFeedback: (f, decision, note) => act(api.decideFeedback(f.id, decision, note)),
+    setActionStatus: (a, status, note) => act(api.command('hr_set_action_status', { p_action_id: a.id, p_status: status, p_note: note || null })),
+    saveKpi: (k) => act(api.command('hr_save_kpi', { p_employee_id: k.emp, p_period: k.period, p_metric: k.metric, p_target: k.target, p_actual: k.actual, p_unit: k.unit })),
+    deleteKpi: (k) => act(api.command('hr_delete_kpi', { p_kpi_id: k.id })),
+    saveSettings: (values) => act(api.command('hr_save_settings', { p_values: values })),
+    saveJob: (j) => act(api.command('hr_save_job', {
+      p_job_id: j.id || null, p_title: j.title, p_department: j.department, p_headcount: j.headcount, p_description: j.summary,
+      p_hiring_manager: j.manager, p_skills: j.skills, p_copy_templates_from: j.copyFrom || null,
+    })),
+    setJobStatus: (j, status) => act(api.command('hr_set_job_status', { p_job_id: j.id, p_status: status })),
+    saveTemplate: (t) => act(api.command('hr_save_template', {
+      p_template_id: t.id || null, p_job_id: t.job, p_task_name: t.name, p_category: t.category, p_owner_role: t.ownerRole,
+      p_due_offset_days: t.offset, p_course_id: t.course || null, p_required: t.required,
+    })),
+    retireTemplate: (t) => act(api.command('hr_retire_template', { p_template_id: t.id })),
+  }), [act]);
+
+  if (!data) {
+    return error
+      ? <Splash>Không tải được dữ liệu: {error} <Btn size="sm" onClick={load}>Thử lại</Btn></Splash>
+      : <Splash>Đang tải dữ liệu…</Splash>;
+  }
+  return <Ctx.Provider value={{ ...data, now, error, reload, ...ops }}>{children}</Ctx.Provider>;
+}

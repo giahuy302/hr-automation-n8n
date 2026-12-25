@@ -71,7 +71,7 @@ export function Btn({ kind = 'ghost', size, icon: Icon = null, trail = false, ch
   );
 }
 
-// n8n đang chờ ai và còn bao lâu: thanh là toàn bộ thời gian chờ, phần đã trôi qua được tô
+// Quy trình đang chờ ai và còn bao lâu: thanh là toàn bộ thời gian chờ, phần đã trôi qua được tô
 export function WaitBar({ wait, hours = wait.hours, label = true }) {
   const ms = left(wait.until);
   const used = Math.min(1, Math.max(0, 1 - ms / (hours * 3600000)));
@@ -103,7 +103,7 @@ export function Ring({ value, size = 64, stroke = 6, label }) {
         <circle className="ring-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--navy)" strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={`${c * value} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ '--c': c }} />
       </svg>
-      <b>{Math.round(value * 100)}<small>%</small></b>
+      <b style={size < 56 ? { fontSize: 13 } : undefined}>{Math.round(value * 100)}<small>%</small></b>
     </span>
   );
 }
@@ -201,6 +201,19 @@ export function ToastProvider({ children }) {
       </div>
     </ToastCtx.Provider>
   );
+}
+
+// Chạy một thao tác, báo kết quả bằng toast; trả về true nếu thành công
+export function useRun() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const run = async (p, ok, fail) => {
+    setBusy(true);
+    try { const r = await p(); toast({ title: r?.message || ok }); return true; }
+    catch (e) { toast({ tone: 'error', title: fail, detail: e.message }); return false; }
+    finally { setBusy(false); }
+  };
+  return [run, busy];
 }
 
 export function Empty({ children }) {
