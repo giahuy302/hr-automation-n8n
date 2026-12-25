@@ -14,3 +14,8 @@
 
 - Chuẩn bị sẵn ít nhất 1 đầu việc ở trạng thái `submitted` có tệp minh chứng để thử duyệt trên màn hình Onboarding.
 - Chuẩn bị sẵn 1 nhân viên có đầu việc quá hạn để minh hoạ thẻ `Việc quá hạn` và nút `Nhắc`.
+
+## Xác nhận cuối kỳ
+
+- Hoàn tất rà soát tài liệu vận hành và kịch bản kiểm thử các nhánh A, B, C, G, H của WF2.
+- Đảm bảo Google Drive folder lưu minh chứng và `link_secret` đồng bộ giữa n8n và `app_settings`.
