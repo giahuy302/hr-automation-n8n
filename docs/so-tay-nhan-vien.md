@@ -68,3 +68,23 @@ Máy tính, màn hình và thẻ ra vào là tài sản công ty. Máy hỏng th
 
 Không tự cài phần mềm lạ. Cần phần mềm mới thì tạo ticket cho IT Support, ghi rõ mục đích sử dụng.
 
+## VPN và hỗ trợ kỹ thuật
+
+Truy cập hệ thống nội bộ từ bên ngoài văn phòng phải bật VPN. VPN rớt kết nối thì thử lần lượt: đổi mạng, đăng nhập lại VPN, khởi động lại máy. Vẫn lỗi thì tạo ticket cho IT Support và chọn mức Khẩn nếu bạn đang phải dừng việc.
+
+IT Support phản hồi ticket Khẩn trong 30 phút và ticket thường trong 4 giờ làm việc. Quên mật khẩu email thì gọi máy nhánh 101.
+
+## Bảo mật thông tin
+
+Mật khẩu dài ít nhất 12 ký tự và đổi mỗi 90 ngày. Email, Git và VPN bắt buộc bật xác thực hai lớp. Khóa màn hình khi rời khỏi chỗ ngồi.
+
+Không đưa dữ liệu khách hàng, mã nguồn hoặc thông tin nhân sự lên công cụ AI công cộng như ChatGPT. Nghi ngờ lộ thông tin hoặc nhận thư lừa đảo thì báo IT Support ngay, không tự xử lý.
+
+Mọi nhân viên học khóa Bảo mật, MFA và quy định dữ liệu trong tuần đầu tiên và học lại mỗi năm một lần.
+
+## Đào tạo và phát triển
+
+Các khóa trong danh mục đào tạo được công ty trả toàn bộ chi phí. Nhân viên mới có lộ trình học theo vị trí, ngoài ra AI gợi ý thêm tối đa hai khóa phù hợp với hồ sơ của bạn.
+
+Muốn học khóa bên ngoài, bạn gửi đề xuất cho quản lý. Công ty trả tối đa 5.000.000 đồng mỗi người mỗi năm cho khóa bên ngoài đã được duyệt.
+
