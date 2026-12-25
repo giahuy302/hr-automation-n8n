@@ -21,3 +21,34 @@ async function ask(question, session) {
   return m && m[1].trim() ? { from: 'ai', text: m[1].trim(), source: m[2].trim() } : { from: 'ai', text: json.output };
 }
 
+// Khung chat dùng chung: `ask(câu hỏi, mã phiên)` trả về một tin nhắn, `extra` vẽ thêm phần dưới tin nhắn đó
+export function Chat({ ask: call, hello, ideas, placeholder, waiting, extra }) {
+  const [list, setList] = useState([{ from: 'ai', text: hello }]), [draft, setDraft] = useState(''), [busy, setBusy] = useState(false);
+  const session = useRef(crypto.randomUUID()), log = useRef(null), input = useRef(null);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [list, busy]);
+
+  const send = async (text) => {
+    const q = text.trim();
+    if (!q || busy) return;
+    setDraft(''); setBusy(true); setList((l) => [...l, { from: 'mine', text: q }]);
+    let reply;
+    try { reply = await call(q, session.current); } catch (e) { reply = { from: 'ai', text: e.message, failed: true }; }
+    setList((l) => [...l, reply]); setBusy(false); input.current?.focus();
+  };
+
+  return (
+    <Card className="chat">
+      <div className="chat-log" ref={log} role="log" aria-live="polite" aria-label="Cuộc trò chuyện">
+        {list.map((m, i) => (
+          <div key={i} className={`chat-msg ${m.from} ${m.failed ? 'failed' : ''}`}>
+            <p>{m.text}</p>
+            {m.source && <Tag tone="accent"><BookOpenText size={14} aria-hidden="true" /> {m.source}</Tag>}
+            {extra?.(m)}
+          </div>
+        ))}
+        {busy && <div className="chat-msg ai" role="status"><p className="muted">{waiting}</p></div>}
+      </div>
+      {list.length === 1 && <div className="topics">{ideas.map((q) => <button key={q} type="button" className="chip-toggle" onClick={() => send(q)}>{q}</button>)}</div>}
+      <form className="chat-form" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
+        <input ref={input} className="input" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder={placeholder} aria-label={placeholder} autoComplete="off" />
+        <Btn type="submit" kind="primary" icon={PaperPlaneTilt} disabled={busy || !draft.trim()}>Gửi</Btn>
