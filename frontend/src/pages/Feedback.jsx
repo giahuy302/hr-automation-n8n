@@ -1,3 +1,4 @@
+// Trang Phản hồi & KPI (WF3): duyệt phản hồi nhân viên, nhập/sửa KPI theo tuần và theo dõi việc hỗ trợ.
 import { useState } from 'react';
 import { Check, PencilSimple, Plus, Trash, X } from '@phosphor-icons/react';
 import { TOPIC } from '../constants.js';
@@ -28,6 +29,7 @@ function useRun() {
   return [run, busy];
 }
 
+// Hộp thư phản hồi: ưu tiên đưa các phản hồi pending_hr lên đầu để HR xử lý trước
 function Inbox() {
   const { feedback, employeeById, decideFeedback } = useStore();
   const [run, busy] = useRun();
@@ -95,6 +97,7 @@ function Inbox() {
 }
 
 const EMPTY_KPI = { emp: '', period: '', metric: '', target: '', actual: '', unit: '' };
+// Hộp thoại nhập/sửa KPI theo nhân viên và tuần ISO (ghi đè nếu trùng nhân viên + tuần + chỉ tiêu)
 function KpiDialog({ value, onClose, onSaved }) {
   const { employees, kpi, saveKpi } = useStore();
   const [run, busy] = useRun();
@@ -200,6 +203,7 @@ function Kpi() {
 }
 
 const ACTION_STATE = { pending_approval: ['Chờ duyệt', 'accent'], in_progress: ['Đang làm', 'warn'], done: ['Đã xong', 'pos'], cancelled: ['Đã huỷ', 'neutral'] };
+// Danh sách việc hỗ trợ: tự đánh dấu Trễ hạn khi việc đang mở có due < today()
 function SupportActions() {
   const { actions, employeeById, setActionStatus } = useStore();
   const [run, busy] = useRun();
@@ -245,6 +249,7 @@ function SupportActions() {
   );
 }
 
+// Bố cục chính gồm: Hộp thư phản hồi, Bảng & biểu đồ KPI, Mức hài lòng theo chủ đề và Việc hỗ trợ
 export default function Feedback() {
   const { feedback } = useStore();
   const sat = satisfaction(feedback, TOPIC);

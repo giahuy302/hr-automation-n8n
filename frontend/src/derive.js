@@ -49,7 +49,7 @@ function shortNames(people) {
   return people.map((p) => (people.filter((x) => last(x, 1) === last(p, 1)).length > 1 ? last(p, 2) : last(p, 1)));
 }
 
-// Biểu đồ KPI: tối đa 3 người có số liệu gần nhất, 4 kỳ gần nhất
+// Biểu đồ KPI (WF3): lấy tối đa 3 nhân viên có số liệu gần nhất trên 4 tuần ISO gần nhất
 export function kpiSeries(kpi, employeeById) {
   const periods = periodsOf(kpi);
   const ids = [...new Set([...kpi].filter((k) => periods.includes(k.period)).sort((a, b) => b.period.localeCompare(a.period) || a.emp.localeCompare(b.emp)).map((k) => k.emp))]
@@ -64,6 +64,7 @@ export function kpiSeries(kpi, employeeById) {
   return { names, ids, data, periods };
 }
 
+// Tổng hợp điểm hài lòng trung bình theo tuần và đếm số phản hồi theo từng chủ đề
 export function satisfaction(feedback, TOPIC) {
   const periods = periodsOf(feedback);
   const data = periods.map((p) => {

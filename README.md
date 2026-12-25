@@ -23,3 +23,6 @@ Low-code/No-code & Automation — Hệ thống tự động hóa nhân sự cho 
 - [Ghi chú API & Webhook](docs/api-notes.md)
 - [Ghi chú Database](docs/database-notes.md)
 - [Hướng dẫn triển khai](docs/deployment.md)
+
+- [Ghi chú WF3 — Phản hồi & Hiệu suất](docs/wf3-notes.md)
+- [Kiểm thử WF3 — Phản hồi & Hiệu suất](docs/wf3-testing.md)
