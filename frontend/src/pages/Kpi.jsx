@@ -44,3 +44,31 @@ function KpiDialog({ value, onClose, onSaved }) {
       </div>
     </Dialog>
   );
+}
+
+export default function Kpi() {
+  const { kpi, employeeById, deleteKpi } = useStore();
+  const [run, busy] = useRun();
+  const { names, data, periods } = kpiSeries(kpi, employeeById);
+  const allPeriods = [...new Set(kpi.map((k) => k.period))].sort().reverse();
+  const [period, setPeriod] = useState(allPeriods[0] || '');
+  const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const shown = allPeriods.includes(period) ? period : allPeriods[0];
+  const rows = kpi.filter((k) => k.period === shown).sort((a, b) => a.emp.localeCompare(b.emp) || a.metric.localeCompare(b.metric));
+  const prevOf = (k) => kpi.filter((x) => x.emp === k.emp && x.metric === k.metric && x.period < k.period).sort((a, b) => b.period.localeCompare(a.period))[0];
+  const below = rows.filter((k) => rateOf(k) < 100).length;
+  const [only, setOnly] = useState('below');
+  const list = only === 'below' && below ? rows.filter((k) => rateOf(k) < 100).sort((a, b) => rateOf(a) - rateOf(b)) : rows;
+
+  return (
+    <>
+      <PageHeader eyebrow="Phản hồi & KPI" title="KPI" sub={shown ? <>Tuần {shown.slice(6)} có <b>{new Set(rows.map((k) => k.emp)).size} nhân viên</b> được nhập số liệu, <b>{below} chỉ tiêu</b> chưa đạt mục tiêu. AI đọc KPI cùng tuần khi phân tích phản hồi.</> : 'Chưa có số liệu KPI. AI đọc KPI cùng tuần khi phân tích phản hồi.'}>
+        <Btn kind="primary" icon={Plus} onClick={() => setEditing({ ...EMPTY_KPI, period: isoWeek(Date.now()) })}>Nhập KPI</Btn>
+      </PageHeader>
+      <div className="bento">
+        {data.length > 0 && <Card span={12}>
+          <CardHead title="Xu hướng theo tuần" meta={`Tỷ lệ đạt mục tiêu ${periods[0].slice(5)}–${periods.at(-1).slice(5)}, tối đa 3 người có số liệu gần nhất`} />
+          <KpiLines data={data} names={names} height={260} />
+          <div className="legend" style={{ marginTop: 12 }}>
+            {names.map((n, i) => <span key={n}><i style={{ background: SERIES[i] }} />{n}</span>)}
