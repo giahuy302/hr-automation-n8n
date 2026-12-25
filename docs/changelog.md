@@ -10,3 +10,4 @@
 
 - Hoàn thiện tài liệu triển khai Supabase, n8n và frontend HR Portal.
 - Rà soát phân quyền RLS và bổ sung liên kết tài liệu tại README gốc.
+- Hoàn tất kiểm tra tài liệu vận hành và build giao diện HR Portal.
