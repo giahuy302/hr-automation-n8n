@@ -108,3 +108,15 @@ export default function Kpi() {
                 </table>
               </div>
             </>
+          ) : <Empty>Chưa có KPI nào. Bấm “Nhập KPI” để thêm số liệu tuần này.</Empty>}
+        </Card>
+      </div>
+      {editing && <KpiDialog value={editing} onClose={() => setEditing(null)} onSaved={setPeriod} />}
+      <Dialog open={!!removing} onClose={() => !busy && setRemoving(null)} title="Xoá dòng KPI này?"
+        actions={<><Btn kind="plain" onClick={() => setRemoving(null)} disabled={busy}>Huỷ</Btn>
+          <Btn kind="danger" disabled={busy} onClick={async () => { if (await run(() => deleteKpi(removing), 'Đã xoá dòng KPI', 'Chưa xoá được KPI')) setRemoving(null); }}>{busy ? 'Đang xoá…' : 'Xoá'}</Btn></>}>
+        {removing && <p>{employeeById[removing.emp]?.name} · {removing.metric} · tuần {removing.period.slice(6)}: {removing.actual}/{removing.target} {removing.unit}. Không khôi phục được sau khi xoá.</p>}
+      </Dialog>
+    </>
+  );
+}
