@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom';
 import { ArrowSquareOut, BellRinging, CalendarPlus, VideoCamera } from '@phosphor-icons/react';
-import { HR_CALENDAR_ID } from '../constants.js';
+import { HAS_CALENDAR, HR_EMAIL } from '../constants.js';
 import { useStore } from '../store.jsx';
 import { useAct, useMove } from '../components/MoveFlow.jsx';
 import { Avatar, Btn, Card, CardHead, Empty, PageHeader, Tag, WaitBar } from '../components/ui.jsx';
 import { dayKey, shortDate, time, today, when } from '../format.js';
 
 const CAL_SRC = `https://calendar.google.com/calendar/embed?${new URLSearchParams({
-  src: HR_CALENDAR_ID, ctz: 'Asia/Ho_Chi_Minh', mode: 'WEEK', wkst: '2', hl: 'vi',
+  src: HR_EMAIL, ctz: 'Asia/Ho_Chi_Minh', mode: 'WEEK', wkst: '2', hl: 'vi',
   showTitle: '0', showPrint: '0', showCalendars: '0', showTz: '0',
 })}`;
-const CAL_LINK = `https://calendar.google.com/calendar/u/0/r/week?cid=${encodeURIComponent(HR_CALENDAR_ID)}`;
+const CAL_LINK = `https://calendar.google.com/calendar/u/0/r/week?cid=${encodeURIComponent(HR_EMAIL)}`;
 
 export default function Interviews() {
   const { candidates, settings } = useStore();
@@ -26,13 +26,14 @@ export default function Interviews() {
   return (
     <>
       <PageHeader eyebrow="Tuyển dụng" title="Lịch phỏng vấn" sub={<>Lịch Google của phòng Tuyển dụng. Khi bạn mời phỏng vấn, hệ thống đề xuất giờ trống trong lịch này và tự tạo sự kiện kèm link Google Meet khi ứng viên chọn giờ.</>}>
-        <Btn as="a" href={CAL_LINK} target="_blank" rel="noreferrer" trail={ArrowSquareOut}>Mở Google Calendar</Btn>
+        {HAS_CALENDAR && <Btn as="a" href={CAL_LINK} target="_blank" rel="noreferrer" trail={ArrowSquareOut}>Mở Google Calendar</Btn>}
       </PageHeader>
 
       <div className="bento top">
         <Card span={8}>
-          <CardHead title="Tuần này" meta="Nếu lịch trống, hãy đăng nhập Google bằng tài khoản tuyển dụng trong trình duyệt này." />
-          <iframe className="cal-frame" title="Google Calendar của phòng Tuyển dụng" src={CAL_SRC} loading="lazy" />
+          <CardHead title="Tuần này" meta={HAS_CALENDAR && 'Nếu lịch trống, hãy đăng nhập Google bằng tài khoản tuyển dụng trong trình duyệt này.'} />
+          {HAS_CALENDAR ? <iframe className="cal-frame" title="Google Calendar của phòng Tuyển dụng" src={CAL_SRC} loading="lazy" />
+            : <Empty>Chưa nối Google Calendar. Các buổi đã hẹn vẫn hiện ở cột bên cạnh.</Empty>}
         </Card>
 
         <div className="s-4" style={{ display: 'grid', gap: 'var(--gap)', alignContent: 'start' }}>
