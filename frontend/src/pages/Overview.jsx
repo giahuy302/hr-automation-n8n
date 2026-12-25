@@ -52,7 +52,8 @@ export default function Overview() {
 
   const fn = funnel(candidates);
   const weeks = perWeek(candidates);
-  const ob = onboarding(employees, tasks);
+  const ob = onboarding(employees, tasks).filter((e) => e.status === 'probation');
+  const obShown = [...ob].sort((a, b) => b.late + b.blocked - (a.late + a.blocked) || b.start.localeCompare(a.start)).slice(0, 7);
   const obAvg = ob.length ? ob.reduce((a, e) => a + (e.total ? e.done / e.total : 0), 0) / ob.length : 0;
   const obLate = ob.reduce((a, e) => a + e.late, 0);
   const { names, data: kpiData, periods } = kpiSeries(kpi, employeeById);
@@ -66,7 +67,7 @@ export default function Overview() {
   const todo = [
     review.length > 0 && { icon: UserFocus, tone: overdue.length ? 'neg' : '', title: `${review.length} hồ sơ chờ bạn duyệt`, sub: overdue.length ? `${overdue[0].name} đã quá hạn ${span(left(overdue[0].waitFor.until))}` : `Gần hạn nhất: ${review[0].name}`, to: '/ung-vien?trang-thai=review' },
     ...todayIv.map((c) => ({ icon: CalendarCheck, tone: '', title: `Phỏng vấn ${c.name}`, sub: `${time(c.interview.start)}–${time(c.interview.end)} · ${new Date(c.interview.start) <= Date.now() && Date.now() < new Date(c.interview.end) ? 'đang diễn ra' : c.jobTitle}`, to: '/lich-phong-van' })),
-    ...choosing.map((c) => ({ icon: CalendarCheck, tone: 'warn', title: `${c.name} chưa chọn giờ phỏng vấn`, sub: c.waitFor ? `Còn ${span(left(c.waitFor.until))} để chọn` : c.jobTitle, to: `/ung-vien/${c.id}` })),
+    ...choosing.map((c) => ({ icon: CalendarCheck, tone: 'warn', title: `${c.name} chưa chọn giờ phỏng vấn`, sub: c.waitFor ? (left(c.waitFor.until) < 0 ? `Quá hạn chọn giờ ${span(left(c.waitFor.until))}` : `Còn ${span(left(c.waitFor.until))} để chọn`) : c.jobTitle, to: `/ung-vien/${c.id}` })),
     ...rescheduling.map((c) => ({ icon: CalendarCheck, tone: 'warn', title: `Xếp lại lịch phỏng vấn ${c.name}`, sub: 'Ứng viên chưa có giờ phỏng vấn phù hợp', to: `/ung-vien/${c.id}` })),
     ...toRecord.map((c) => ({ icon: ClipboardText, tone: '', title: `Ghi kết quả phỏng vấn ${c.name}`, sub: c.jobTitle, to: '/ung-vien?trang-thai=interviewed' })),
     reports.length > 0 && { icon: ClipboardText, tone: '', title: `${reports.length} báo cáo onboarding chờ duyệt`, sub: 'Nhân viên mới đã nộp kết quả', to: '/onboarding' },
@@ -129,7 +130,7 @@ export default function Overview() {
 
         <Card span={4}>
           <CardHead title="Onboarding" meta={`${ob.length} nhân viên đang thử việc`}>
-            <Link className="link" to="/onboarding">Chi tiết <ArrowRight size={14} /></Link>
+            <Link className="link" to="/onboarding/tien-do">Chi tiết <ArrowRight size={14} /></Link>
           </CardHead>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
             <Ring value={obAvg} size={72} stroke={7} label={`Trung bình ${pct(obAvg)} checklist`} />
@@ -139,7 +140,7 @@ export default function Overview() {
             </div>
           </div>
           <div className="list">
-            {ob.map((e) => (
+            {obShown.map((e) => (
               <div className="item" key={e.id} style={{ minHeight: 48, padding: '8px 0' }}>
                 <Avatar name={e.name} size={30} />
                 <span className="item-main"><span className="item-title" style={{ fontSize: 13, display: 'block' }}>{e.name}</span></span>
@@ -151,7 +152,7 @@ export default function Overview() {
 
         <Card span={4}>
           <CardHead title="KPI theo tuần" meta={periods.length ? `Tỷ lệ đạt mục tiêu ${periods[0].slice(5)}–${periods.at(-1).slice(5)}` : 'Chưa có số liệu KPI'}>
-            <Link className="link" to="/phan-hoi">Chi tiết <ArrowRight size={14} /></Link>
+            <Link className="link" to="/kpi">Chi tiết <ArrowRight size={14} /></Link>
           </CardHead>
           {kpiData.length ? <>
             <KpiLines data={kpiData} names={names} height={230} />
@@ -159,7 +160,7 @@ export default function Overview() {
               {names.map((n, i) => <span key={n}><i style={{ background: SERIES[i] }} />{n} <b className="num">{lastKpi[n] != null ? `${lastKpi[n]}%` : '—'}</b></span>)}
               <span>Nét đứt: mục tiêu 100%</span>
             </div>
-          </> : <Empty>Nhập KPI ở trang Phản hồi &amp; KPI để thấy xu hướng.</Empty>}
+          </> : <Empty>Nhập số liệu ở trang KPI để thấy xu hướng.</Empty>}
         </Card>
 
         <Card span={4}>

@@ -8,7 +8,7 @@ import { when } from '../format.js';
 const ALL_SLOTS = ['08:00', '09:00', '10:00', '11:00', '13:30', '14:00', '15:00', '16:00', '17:00'];
 const LEVEL = { success: ['Thành công', 'pos'], info: ['Ghi nhận', 'neutral'], waiting: ['Đang chờ', 'accent'], skipped: ['Bỏ qua', 'neutral'], warning: ['Cảnh báo', 'warn'], error: ['Lỗi', 'neg'] };
 // Các khóa HR được sửa từ giao diện (hàm hr_save_settings kiểm tra lại kiểu và khoảng giá trị)
-const RECRUIT_KEYS = ['hr_notify_email', 'priority_score', 'hr_review_hours', 'candidate_choice_hours', 'interview_slots', 'interview_minutes', 'interview_window_days'];
+const RECRUIT_KEYS = ['hr_notify_email', 'priority_score', 'hr_review_hours', 'candidate_choice_hours', 'interview_slots', 'interview_minutes', 'interview_window_days', 'auto_review_calendar'];
 const ONBOARD_KEYS = ['reminder_warn_days', 'reminder_cooldown_days', 'blocked_cooldown_days', 'require_proof', 'training_ai'];
 
 function Row({ title, help, children }) {
@@ -50,7 +50,7 @@ function Recruiting() {
   const extra = slots.filter((s) => !ALL_SLOTS.includes(s));
   return (
     <Card>
-      <CardHead title="Quy trình tuyển dụng" meta="Các luồng n8n đọc những giá trị này từ cơ sở dữ liệu mỗi lần chạy.">
+      <CardHead title="Quy trình tuyển dụng" meta="Áp dụng từ hồ sơ kế tiếp, không cần sửa luồng n8n.">
         <Btn kind="primary" icon={FloppyDisk} onClick={save} disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</Btn>
       </CardHead>
       <Row title="Email nhận thông báo" help="Hồ sơ mới, quá hạn và lỗi hệ thống được gửi tới địa chỉ này.">
@@ -61,6 +61,9 @@ function Recruiting() {
           <input type="range" min="50" max="90" step="5" value={f.priority_score ?? 70} onChange={(e) => set('priority_score', Number(e.target.value))} aria-label="Ngưỡng ưu tiên" />
           <b className="num" style={{ minWidth: 64, textAlign: 'right' }}>{f.priority_score} điểm</b>
         </div>
+      </Row>
+      <Row title="Tự đặt lịch duyệt hồ sơ ưu tiên" help="Hồ sơ đạt ngưỡng ưu tiên thì hệ thống tự đặt một lịch nhắc bạn duyệt lúc 8:30 ngày làm việc kế tiếp trên Google Calendar.">
+        <label className="check"><input type="checkbox" className="switch" checked={f.auto_review_calendar !== false} onChange={(e) => set('auto_review_calendar', e.target.checked)} /> {f.auto_review_calendar !== false ? 'Đang bật' : 'Đang tắt'}</label>
       </Row>
       <Row title="Thời gian chờ HR duyệt" help="Quá thời gian này, hồ sơ được đánh dấu Quá hạn và bạn nhận nhắc nhở. Áp dụng cho hồ sơ nộp sau khi lưu.">
         <Segmented label="Thời gian chờ HR" value={f.hr_review_hours} onChange={(v) => set('hr_review_hours', v)} options={[24, 48, 72].map((h) => ({ value: h, label: `${h} giờ` }))} />
@@ -97,7 +100,7 @@ function Onboarding() {
   );
   return (
     <Card>
-      <CardHead title="Nhắc việc onboarding" meta={`WF2 tự quét tiến độ và gửi nhắc lúc ${settings.reminder_time || '08:30'} các ngày làm việc (giờ chạy cài trong n8n).`}>
+      <CardHead title="Nhắc việc onboarding" meta={`n8n tự hỏi danh sách việc và gửi nhắc lúc ${settings.reminder_time || '08:30'} các ngày làm việc (giờ chạy cài trong n8n).`}>
         <Btn kind="primary" icon={FloppyDisk} onClick={save} disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</Btn>
       </CardHead>
       <Row title="Nhắc trước hạn" help="Đầu việc sắp đến hạn trong số ngày này được nhắc nhân viên.">{days('reminder_warn_days', 'Nhắc trước hạn')}</Row>
@@ -118,7 +121,7 @@ function Templates() {
   const minutes = settings.interview_minutes || 45, hours = settings.candidate_choice_hours || 24;
   return (
     <Card>
-      <CardHead title="Email mời phỏng vấn" meta="Xem trước thư ứng viên nhận khi bạn chọn Mời phỏng vấn. Nội dung thư nằm trong workflow WF1 trên n8n." />
+      <CardHead title="Email mời phỏng vấn" meta="Xem trước thư ứng viên nhận khi bạn chọn Mời phỏng vấn. Nội dung thư nằm trong luồng “TD2 · Xếp lịch phỏng vấn” trên n8n." />
       <div className="mail-preview">
         <div className="mail-top"><b>ABC Tech</b><div style={{ opacity: 0.8 }}>Phòng Tuyển dụng</div></div>
         <div className="mail-body">
@@ -139,7 +142,7 @@ function SystemLog() {
   const { logs } = useStore();
   return (
     <Card className="flush">
-      <CardHead title="Nhật ký hệ thống" meta="Dành cho quản trị: 200 lần gần nhất các workflow n8n ghi một bước quan trọng" />
+      <CardHead title="Nhật ký hệ thống" meta="Dành cho quản trị: 200 dòng gần nhất do backend ghi, kèm số execution của n8n nếu có" />
       {logs.length === 0 ? <div style={{ padding: 24 }}><Empty>Chưa có nhật ký nào.</Empty></div> : (
         <div className="table-wrap" style={{ marginTop: 8 }}>
           <table>
