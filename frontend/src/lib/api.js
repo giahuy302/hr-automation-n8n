@@ -1,3 +1,4 @@
+// Module giao tiếp backend: gọi n8n HR API và các Supabase RPC.
 import { supabase } from './supabase.js';
 
 // Thao tác có gửi email, đụng lịch hoặc đánh thức workflow đang chờ đi qua "API cổng HR" của n8n.

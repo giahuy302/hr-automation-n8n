@@ -1,3 +1,4 @@
+// Các hàm tổng hợp số liệu thống kê (phễu tuyển dụng, onboarding, KPI) ở phía client.
 import { addDays, isoWeek, today } from './format.js';
 
 // Các số liệu tổng hợp, luôn tính từ từng dòng dữ liệu (không gõ tay số tổng).
