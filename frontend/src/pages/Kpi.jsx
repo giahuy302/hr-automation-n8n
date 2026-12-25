@@ -72,3 +72,39 @@ export default function Kpi() {
           <KpiLines data={data} names={names} height={260} />
           <div className="legend" style={{ marginTop: 12 }}>
             {names.map((n, i) => <span key={n}><i style={{ background: SERIES[i] }} />{n}</span>)}
+            <span>Nét đứt: mục tiêu 100%</span>
+          </div>
+        </Card>}
+        <Card span={12}>
+          {allPeriods.length > 0 ? (
+            <>
+              <CardHead title="Số liệu từng chỉ tiêu" meta="Mỗi dòng là một chỉ tiêu của một nhân viên trong tuần">
+                {below > 0 && <Segmented label="Lọc chỉ tiêu" value={only} onChange={setOnly} options={[{ value: 'below', label: `Chưa đạt (${below})` }, { value: 'all', label: `Tất cả (${rows.length})` }]} />}
+                <Select label="Chọn tuần" value={shown} onChange={setPeriod} options={allPeriods.map((p) => ({ value: p, label: `Tuần ${p.slice(6)} · ${p.slice(0, 4)}` }))} />
+              </CardHead>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th style={{ paddingLeft: 0 }}>Nhân viên</th><th>Chỉ tiêu</th><th className="n">Thực tế</th><th className="n">Tỷ lệ</th><th className="n">So với kỳ trước</th><th className="n" style={{ paddingRight: 0 }}><span className="sr-only">Thao tác</span></th></tr></thead>
+                  <tbody>
+                    {list.map((k) => {
+                      const p = prevOf(k), d = p ? rateOf(k) - rateOf(p) : null;
+                      return (
+                        <tr key={k.id}>
+                          <td style={{ paddingLeft: 0, fontWeight: 600 }}>{employeeById[k.emp]?.name || k.emp}</td>
+                          <td className="muted">{k.metric}</td>
+                          <td className="n num">{k.actual}<small> /{k.target} {k.unit}</small></td>
+                          <td className="n num" style={{ fontWeight: 700 }}>{rateOf(k)}%</td>
+                          <td className="n num" style={{ fontWeight: 600, color: d > 0 ? 'var(--pos)' : d < 0 ? 'var(--neg)' : 'var(--ink-3)' }}>{d == null ? '—' : `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} điểm`}</td>
+                          <td className="n" style={{ paddingRight: 0 }}>
+                            <span className="row-actions">
+                              <button className="icon-btn sm" onClick={() => setEditing({ ...k, target: String(k.target), actual: String(k.actual) })} aria-label={`Sửa KPI ${k.metric}`} title="Sửa"><PencilSimple size={16} /></button>
+                              <button className="icon-btn sm" onClick={() => setRemoving(k)} aria-label={`Xoá KPI ${k.metric}`} title="Xoá"><Trash size={16} /></button>
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
