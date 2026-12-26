@@ -52,3 +52,13 @@ export function Chat({ ask: call, hello, ideas, placeholder, waiting, extra }) {
       <form className="chat-form" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
         <input ref={input} className="input" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder={placeholder} aria-label={placeholder} autoComplete="off" />
         <Btn type="submit" kind="primary" icon={PaperPlaneTilt} disabled={busy || !draft.trim()}>Gửi</Btn>
+      </form>
+    </Card>
+  );
+}
+
+const ChatSoTay = () => (CHAT
+  ? <Chat ask={ask} ideas={GOI_Y} waiting="Đang tra sổ tay…" placeholder="Gõ câu hỏi về quy định công ty" hello="Chào bạn! Mình trả lời các câu hỏi về quy định công ty theo sổ tay nhân viên. Bạn cần hỏi gì?" />
+  : <Card><Empty>Chưa cài địa chỉ trợ lý (VITE_CHAT_URL).</Empty></Card>);
+
+// Trang cho nhân viên, mở không cần đăng nhập
