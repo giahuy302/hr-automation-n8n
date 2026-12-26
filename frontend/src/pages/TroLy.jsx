@@ -67,3 +67,14 @@ export default function TroLy() {
               extra={(m) => m.drafts?.map((d) => <Draft key={[d.type, d.employee_id, d.period, d.metric].join('|')} d={d} />)} />
           ) : <Card><Empty>Chưa cài địa chỉ trợ lý (VITE_ASSISTANT_URL).</Empty></Card>}
         </div>
+        <div className="s-4" style={{ display: 'grid', gap: 'var(--gap)', alignContent: 'start' }}>
+          <Card>
+            <CardHead title="Trợ lý làm được gì" />
+            <ul className="gap-list">
+              <li>Soạn dòng KPI cho một hoặc nhiều người</li>
+              <li>Soạn thư nhắc việc onboarding</li>
+              <li>Tóm tắt hồ sơ, báo cáo, phản hồi đang chờ</li>
+              <li>Tra quy định trong sổ tay</li>
+              <li>Không nhận hay loại ứng viên, không xoá dữ liệu, không đổi cài đặt</li>
+            </ul>
+          </Card>
