@@ -24,7 +24,7 @@ export function WeeklyBars({ data, height = 190 }) {
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 4, left: -24, bottom: 0 }} barCategoryGap="28%">
           <CartesianGrid vertical={false} stroke="rgba(20,47,76,0.08)" />
-          <XAxis dataKey="w" tick={AXIS} axisLine={false} tickLine={false} />
+          <XAxis dataKey="w" interval={0} tick={{ ...AXIS, fontSize: 11 }} axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} />
           <Tooltip cursor={{ fill: 'rgba(20,47,76,0.05)', radius: 8 }} content={<Tip title={(l) => `Tuần ${l.slice(1)}`} />} />
           <Bar dataKey="n" name="Hồ sơ" radius={[8, 8, 3, 3]} {...ANIM}>
@@ -37,7 +37,7 @@ export function WeeklyBars({ data, height = 190 }) {
 }
 
 export function KpiLines({ data, names, height = 220 }) {
-  // Biểu đồ đường KPI (WF3): trục dọc ôm số liệu thật và luôn hiển thị đường mục tiêu 100%
+  // trục dọc ôm số liệu thật, luôn thấy vạch mục tiêu 100%
   const vals = data.flatMap((r) => names.map((n) => r[n])).filter((v) => v != null);
   const lo = Math.min(60, Math.floor((Math.min(...vals, 100) - 5) / 10) * 10);
   const hi = Math.max(105, Math.ceil((Math.max(...vals, 100) + 5) / 10) * 10);

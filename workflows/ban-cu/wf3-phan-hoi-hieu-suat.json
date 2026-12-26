@@ -302,26 +302,23 @@
     },
     {
       "parameters": {
-        "model": {
-          "__rl": true,
-          "mode": "list",
-          "value": "gpt-5-mini"
-        },
-        "builtInTools": {},
-        "options": {
-          "maxTokens": 1000,
-          "reasoningEffort": "low",
-          "timeout": 120000
-        }
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
       },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-      "typeVersion": 1.3,
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
       "position": [
         1344,
         320
       ],
       "id": "f6310f35-f139-4c4e-81e2-bc015cc0c7be",
-      "name": "AI Model - GPT-5 mini"
+      "name": "AI Model - Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "abcGeminiHrAuto1",
+          "name": "Google Gemini account"
+        }
+      }
     },
     {
       "parameters": {
@@ -499,7 +496,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst c = $('Chuẩn hóa kết quả phân tích AI').first().json;\nconst feedback_id = $('Lưu phản hồi (PG)').first().json.feedback_id;\n// Link form chờ của chính execution này; hậu tố riêng để link duyệt không mở nhầm form khác.\nlet reviewUrl = String($execution.resumeFormUrl || '');\nconst qs = reviewUrl.indexOf('?');\nreviewUrl = qs < 0 ? reviewUrl + '/hr-approve' : reviewUrl.slice(0, qs) + '/hr-approve' + reviewUrl.slice(qs);\n\nconst kpiColor = c.kpi_score >= 90 ? '#27ae60' : (c.kpi_score >= 70 ? '#2980b9' : '#e74c3c');\nconst kpiCell = c.has_kpi\n  ? `<b style=\"color:${kpiColor}\">${c.kpi_score}%</b> (${esc(c.kpi_detail)} — ${esc(c.kpi_status)})`\n  : esc(c.kpi_status);\n\nconst hr_html = `\n<div style=\"font-family:Arial,sans-serif;color:#243447;line-height:1.65;max-width:680px;margin:auto;border:1px solid #e1e8ed;border-radius:8px;overflow:hidden\">\n  <div style=\"background:#142f4c;color:white;padding:22px 28px\">\n    <b style=\"font-size:22px\">ABC Tech</b><br>\n    Phòng Quản trị Nhân sự &amp; Hiệu suất\n  </div>\n  <div style=\"padding:24px 28px;background:#ffffff\">\n    <h2 style=\"font-size:20px;color:#142f4c;margin-top:0\">Đề nghị xem xét &amp; phê duyệt hỗ trợ nhân viên</h2>\n    <p>Kính gửi Bộ phận Quản trị Nhân sự,</p>\n    <p>Hệ thống vừa tiếp nhận phản hồi định kỳ <b>${esc(feedback_id)}</b> và đối chiếu chỉ số KPI của nhân sự với thông tin sau:</p>\n\n    <table style=\"width:100%;border-collapse:collapse;margin:16px 0;font-size:14px\">\n      <tr style=\"background:#f5f8fa\"><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold;width:35%\">Nhân viên:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\">${esc(c.full_name)} (${esc(c.employee_id)}) — ${esc(c.department)}</td></tr>\n      <tr><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Vị trí công việc:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\">${esc(c.job_title)}</td></tr>\n      <tr style=\"background:#f5f8fa\"><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Kỳ đánh giá:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\">${esc(c.period)}</td></tr>\n      <tr><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Kết quả KPI:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\">${kpiCell}</td></tr>\n      <tr style=\"background:#f5f8fa\"><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Mức độ hài lòng:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\"><b>${c.satisfaction}/5 sao</b></td></tr>\n      <tr><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Ý kiến phản hồi:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\"><i>\"${esc(c.feedback_text)}\"</i></td></tr>\n    </table>\n\n    <div style=\"background:#eef6fc;border-left:4px solid #142f4c;padding:14px 18px;margin:16px 0;border-radius:0 4px 4px 0\">\n      <b style=\"color:#142f4c;font-size:15px\">Phân tích &amp; Đề xuất từ AI (GPT-5 mini):</b><br>\n      <p style=\"margin:6px 0\"><b>Chủ đề:</b> ${esc(c.topic_label)} (${esc(c.sentiment)})</p>\n      <p style=\"margin:6px 0\"><b>Tóm tắt vấn đề:</b> ${esc(c.ai_summary)}</p>\n      <p style=\"margin:6px 0\"><b>Hành động đề xuất:</b> <span style=\"color:#142f4c;font-weight:bold\">${esc(c.suggested_action)}</span></p>\n    </div>\n\n    <p>Vui lòng mở phiếu duyệt bên dưới (hoặc duyệt trên cổng HR) trong vòng <b>${c.hr_review_hours} giờ</b>. Khi HR phê duyệt, hệ thống sẽ tự động tạo việc hỗ trợ cần theo dõi và gửi email phản hồi lộ trình hỗ trợ cho nhân viên.</p>\n    <p style=\"margin:26px 0\"><a href=\"${esc(reviewUrl)}\" style=\"display:inline-block;background:#142f4c;color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:5px;font-weight:bold\">Mở phiếu duyệt hỗ trợ</a></p>\n    <p style=\"font-size:12px;color:#64748b\">Đường dẫn dành riêng cho HR. Vui lòng không chuyển tiếp.</p>\n\n    <p style=\"margin-top:28px;padding-top:16px;border-top:1px solid #eaeaea;font-size:13px;color:#657786\">\n      Trân trọng,<br>\n      <b>Bộ phận Quản trị Nhân sự &amp; Hiệu suất — ABC Tech</b><br>\n      <a href=\"mailto:${esc(c.hr_email)}\" style=\"color:#142f4c\">${esc(c.hr_email)}</a>\n    </p>\n  </div>\n</div>\n`;\n\nreturn [{\n  json: {\n    ...c,\n    feedback_id,\n    review_url: reviewUrl,\n    mail_subject: `[ABC Tech | HR] Đề nghị phê duyệt hỗ trợ nhân viên — ${c.full_name} (${c.employee_id}) · ${feedback_id}`,\n    hr_html\n  }\n}];\n"
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst c = $('Chuẩn hóa kết quả phân tích AI').first().json;\nconst feedback_id = $('Lưu phản hồi (PG)').first().json.feedback_id;\n// Link form chờ của chính execution này; hậu tố riêng để link duyệt không mở nhầm form khác.\nlet reviewUrl = String($execution.resumeFormUrl || '');\nconst qs = reviewUrl.indexOf('?');\nreviewUrl = qs < 0 ? reviewUrl + '/hr-approve' : reviewUrl.slice(0, qs) + '/hr-approve' + reviewUrl.slice(qs);\n\nconst kpiColor = c.kpi_score >= 90 ? '#27ae60' : (c.kpi_score >= 70 ? '#2980b9' : '#e74c3c');\nconst kpiCell = c.has_kpi\n  ? `<b style=\"color:${kpiColor}\">${c.kpi_score}%</b> (${esc(c.kpi_detail)} — ${esc(c.kpi_status)})`\n  : esc(c.kpi_status);\n\nconst hr_html = `\n<div style=\"font-family:Arial,sans-serif;color:#243447;line-height:1.65;max-width:680px;margin:auto;border:1px solid #e1e8ed;border-radius:8px;overflow:hidden\">\n  <div style=\"background:#142f4c;color:white;padding:22px 28px\">\n    <b style=\"font-size:22px\">ABC Tech</b><br>\n    Phòng Quản trị Nhân sự &amp; Hiệu suất\n  </div>\n  <div style=\"padding:24px 28px;background:#ffffff\">\n    <h2 style=\"font-size:20px;color:#142f4c;margin-top:0\">Đề nghị xem xét &amp; phê duyệt hỗ trợ nhân viên</h2>\n    <p>Kính gửi Bộ phận Quản trị Nhân sự,</p>\n    <p>Hệ thống vừa tiếp nhận phản hồi định kỳ <b>${esc(feedback_id)}</b> và đối chiếu chỉ số KPI của nhân sự với thông tin sau:</p>\n\n    <table style=\"width:100%;border-collapse:collapse;margin:16px 0;font-size:14px\">\n      <tr style=\"background:#f5f8fa\"><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold;width:35%\">Nhân viên:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\">${esc(c.full_name)} (${esc(c.employee_id)}) — ${esc(c.department)}</td></tr>\n      <tr><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Vị trí công việc:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\">${esc(c.job_title)}</td></tr>\n      <tr style=\"background:#f5f8fa\"><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Kỳ đánh giá:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\">${esc(c.period)}</td></tr>\n      <tr><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Kết quả KPI:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\">${kpiCell}</td></tr>\n      <tr style=\"background:#f5f8fa\"><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Mức độ hài lòng:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\"><b>${c.satisfaction}/5 sao</b></td></tr>\n      <tr><td style=\"padding:8px 12px;border:1px solid #e1e8ed;font-weight:bold\">Ý kiến phản hồi:</td><td style=\"padding:8px 12px;border:1px solid #e1e8ed\"><i>\"${esc(c.feedback_text)}\"</i></td></tr>\n    </table>\n\n    <div style=\"background:#eef6fc;border-left:4px solid #142f4c;padding:14px 18px;margin:16px 0;border-radius:0 4px 4px 0\">\n      <b style=\"color:#142f4c;font-size:15px\">Phân tích &amp; Đề xuất từ AI (Gemini):</b><br>\n      <p style=\"margin:6px 0\"><b>Chủ đề:</b> ${esc(c.topic_label)} (${esc(c.sentiment)})</p>\n      <p style=\"margin:6px 0\"><b>Tóm tắt vấn đề:</b> ${esc(c.ai_summary)}</p>\n      <p style=\"margin:6px 0\"><b>Hành động đề xuất:</b> <span style=\"color:#142f4c;font-weight:bold\">${esc(c.suggested_action)}</span></p>\n    </div>\n\n    <p>Vui lòng mở phiếu duyệt bên dưới (hoặc duyệt trên cổng HR) trong vòng <b>${c.hr_review_hours} giờ</b>. Khi HR phê duyệt, hệ thống sẽ tự động tạo việc hỗ trợ cần theo dõi và gửi email phản hồi lộ trình hỗ trợ cho nhân viên.</p>\n    <p style=\"margin:26px 0\"><a href=\"${esc(reviewUrl)}\" style=\"display:inline-block;background:#142f4c;color:#ffffff;text-decoration:none;padding:13px 22px;border-radius:5px;font-weight:bold\">Mở phiếu duyệt hỗ trợ</a></p>\n    <p style=\"font-size:12px;color:#64748b\">Đường dẫn dành riêng cho HR. Vui lòng không chuyển tiếp.</p>\n\n    <p style=\"margin-top:28px;padding-top:16px;border-top:1px solid #eaeaea;font-size:13px;color:#657786\">\n      Trân trọng,<br>\n      <b>Bộ phận Quản trị Nhân sự &amp; Hiệu suất — ABC Tech</b><br>\n      <a href=\"mailto:${esc(c.hr_email)}\" style=\"color:#142f4c\">${esc(c.hr_email)}</a>\n    </p>\n  </div>\n</div>\n`;\n\nreturn [{\n  json: {\n    ...c,\n    feedback_id,\n    review_url: reviewUrl,\n    mail_subject: `[ABC Tech | HR] Đề nghị phê duyệt hỗ trợ nhân viên — ${c.full_name} (${c.employee_id}) · ${feedback_id}`,\n    hr_html\n  }\n}];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -989,7 +986,7 @@
         ]
       ]
     },
-    "AI Model - GPT-5 mini": {
+    "AI Model - Gemini": {
       "ai_languageModel": [
         [
           {
@@ -1225,7 +1222,7 @@
         "Kiểm tra hồ sơ nhân viên",
         "Tính toán tỷ lệ hoàn thành KPI",
         "AI phân tích phản hồi & hiệu suất",
-        "AI Model - GPT-5 mini",
+        "AI Model - Gemini",
         "Kiểm tra kết quả phân tích AI",
         "Chuẩn hóa kết quả phân tích AI",
         "Ghi nhật ký · Không tìm thấy nhân viên (PG)",
