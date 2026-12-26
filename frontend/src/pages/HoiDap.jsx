@@ -62,3 +62,26 @@ const ChatSoTay = () => (CHAT
   : <Card><Empty>Chưa cài địa chỉ trợ lý (VITE_CHAT_URL).</Empty></Card>);
 
 // Trang cho nhân viên, mở không cần đăng nhập
+export function HoiDapCongKhai() {
+  return <Page title="Hỏi đáp, tra cứu" sub="Trợ lý trả lời theo sổ tay nhân viên ABC Tech và ghi rõ lấy từ mục nào."><ChatSoTay /></Page>;
+}
+
+// Trong cổng HR: thử trợ lý và xem sổ tay còn thiếu gì
+export default function HoiDap() {
+  const { logs, settings } = useStore();
+  const gaps = logs.filter((l) => l.event === 'handbook_gap').slice(0, 8), last = logs.find((l) => l.event === 'handbook_updated');
+  return (
+    <>
+      <PageHeader eyebrow="Onboarding" title="Hỏi đáp, tra cứu" sub="Nhân viên hỏi, trợ lý AI trả lời theo sổ tay. Câu nào sổ tay chưa ghi sẽ hiện ở đây để bạn bổ sung.">
+        {settings.handbook_file_id && <Btn as="a" href={`https://docs.google.com/document/d/${settings.handbook_file_id}/edit`} target="_blank" rel="noreferrer" icon={ArrowSquareOut}>Mở sổ tay</Btn>}
+      </PageHeader>
+      <div className="bento">
+        <div className="s-8"><ChatSoTay /></div>
+        <Card className="s-4">
+          <CardHead title="Sổ tay chưa trả lời được" meta={last ? `Sổ tay nạp gần nhất ${when(last.at)}` : 'Từ 200 dòng nhật ký gần nhất'} />
+          {gaps.length ? <ul className="gap-list">{gaps.map((g) => <li key={g.id}>{g.msg.replace(/^Sổ tay chưa có câu trả lời cho:\s*/, '')}<small>{when(g.at)}</small></li>)}</ul> : <Empty>Chưa có câu nào.</Empty>}
+        </Card>
+      </div>
+    </>
+  );
+}
