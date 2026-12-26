@@ -78,3 +78,11 @@ export default function TroLy() {
               <li>Không nhận hay loại ứng viên, không xoá dữ liệu, không đổi cài đặt</li>
             </ul>
           </Card>
+          <Card>
+            <CardHead title="Việc trợ lý đã soạn" />
+            {recent.length ? <ul className="gap-list">{recent.map((l) => <li key={l.id}>{l.msg.replace(/^Trợ lý HR soạn, chờ HR xác nhận:\s*/, '')}<small>{when(l.at)}</small></li>)}</ul> : <Empty>Chưa có việc nào.</Empty>}
+          </Card>
+        </div>
+      </div>
+    </>
+  );
