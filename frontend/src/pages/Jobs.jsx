@@ -39,7 +39,7 @@ function JobDialog({ job, onClose }) {
     setErr('');
     const r = await run(() => saveJob({ id: job?.id, title: f.title.trim(), department: f.department.trim(), headcount: Number(f.headcount) || 1, manager: f.manager.trim(), summary: f.summary.trim(), skills, copyFrom: editing ? null : f.copyFrom || null }),
       (x) => (editing ? `Đã lưu vị trí ${f.title.trim()}` : `Đã mở vị trí ${x.job_id} · ${f.title.trim()}`), 'Chưa lưu được vị trí',
-      (x) => (editing ? 'Kỹ năng mới áp dụng cho hồ sơ nộp từ bây giờ; điểm của hồ sơ cũ giữ nguyên.' : `Nhớ thêm “${x.job_id} | ${f.title.trim()}” vào danh sách vị trí của form ứng tuyển trên n8n (WF1) để ứng viên chọn được.`));
+      (x) => (editing ? 'Kỹ năng mới áp dụng cho hồ sơ nộp từ bây giờ; điểm của hồ sơ cũ giữ nguyên.' : 'Vị trí đã có trên trang ứng tuyển, ứng viên chọn được ngay.'));
     if (r) onClose();
   };
   return (
@@ -63,7 +63,7 @@ function JobDialog({ job, onClose }) {
           </label>
         )}
       </div>
-      {editing && <p className="muted" style={{ fontSize: 13 }}>Tên vị trí trên form ứng tuyển của n8n không tự đổi theo; mã {job.id} giữ nguyên nên hồ sơ vẫn vào đúng vị trí.</p>}
+      {editing && <p className="muted" style={{ fontSize: 13 }}>Trang ứng tuyển đổi theo ngay sau khi lưu.</p>}
       {err && <p className="login-error" role="alert">{err}</p>}
     </Dialog>
   );
@@ -147,6 +147,7 @@ export default function Jobs() {
   return (
     <>
       <PageHeader eyebrow="Tuyển dụng" title="Vị trí tuyển dụng" sub="Mỗi vị trí có danh sách kỹ năng riêng; AI dùng chính danh sách này để chấm điểm CV, mỗi kỹ năng một phần điểm bằng nhau.">
+        <Btn as="a" href="#/ung-tuyen" target="_blank" rel="noreferrer" trail>Trang ứng tuyển</Btn>
         <Btn kind="primary" icon={Plus} onClick={() => setEditing('new')}>Mở vị trí mới</Btn>
       </PageHeader>
 

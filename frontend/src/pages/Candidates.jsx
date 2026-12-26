@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { Kanban, MagnifyingGlass, Rows } from '@phosphor-icons/react';
-import { COLUMNS, columnOf } from '../constants.js';
+import { COLUMNS, columnOf, NEEDS_HR } from '../constants.js';
 import { moveFor, useStore } from '../store.jsx';
 import { useMove } from '../components/MoveFlow.jsx';
 import CandidateProfile, { nextStep } from '../components/CandidateProfile.jsx';
@@ -55,6 +55,11 @@ function CandidateCard({ c, onOpen, overlay = false }) {
 
 function Column({ col, items, active, onOpen }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
+  const [limit, setLimit] = useState(8);
+  // Cột Cần HR duyệt chỉ đếm hồ sơ phải quyết, khớp với số trên menu và Tổng quan; phần còn lại ghi rõ ở dòng dưới
+  const count = (...st) => items.filter((c) => st.includes(c.status)).length;
+  const review = col.id === 'review', held = count('on_hold'), reading = count('received');
+  const extra = review && [reading && `${reading} hồ sơ AI đang đọc`, held && `${held} hồ sơ tạm giữ`].filter(Boolean).join(', ');
   let state = '';
   if (active) {
     const from = columnOf(active.status);
@@ -62,10 +67,11 @@ function Column({ col, items, active, onOpen }) {
   }
   return (
     <section className={`col ${state} ${isOver && state === 'can-drop' ? 'is-over' : ''}`} aria-label={col.label}>
-      <header className="col-head"><b>{col.label}</b><span className="col-count">{items.length}</span></header>
-      <div className="col-hint">{col.hint}</div>
+      <header className="col-head"><b>{col.label}</b><span className="col-count">{review ? count(...NEEDS_HR) : items.length}</span></header>
+      <div className="col-hint">{extra ? `Ngoài ra có ${extra}` : col.hint}</div>
       <div className="col-body" ref={setNodeRef}>
-        {items.map((c) => <CandidateCard key={c.id} c={c} onOpen={onOpen} />)}
+        {items.slice(0, limit).map((c) => <CandidateCard key={c.id} c={c} onOpen={onOpen} />)}
+        {items.length > limit && <button type="button" className="col-more" onClick={() => setLimit((n) => n + 20)}>Xem thêm {Math.min(20, items.length - limit)} trong {items.length - limit} hồ sơ</button>}
         {items.length === 0 && <div className="col-empty">{state === 'can-drop' ? 'Thả vào đây' : 'Chưa có hồ sơ'}</div>}
       </div>
     </section>
@@ -95,7 +101,7 @@ export default function Candidates() {
   const cols = COLUMNS.filter((c) => status === 'all' || c.id === status);
   const rows = filtered.filter((c) => status === 'all' || columnOf(c.status) === status);
   const open = candidates.find((c) => c.id === openId);
-  const reviewN = candidates.filter((c) => ['awaiting_hr', 'hr_overdue'].includes(c.status)).length;
+  const reviewN = candidates.filter((c) => NEEDS_HR.includes(c.status)).length;
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
   const onDragEnd = ({ active: a, over }) => {

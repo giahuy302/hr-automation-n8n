@@ -1,0 +1,5 @@
+# Tệp chạy trong Docker phải xuống dòng kiểu Linux, kể cả khi kéo repo về máy Windows
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary

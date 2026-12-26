@@ -1,0 +1,86 @@
+# HR Automation - máy chủ của nhóm: web + HTTPS (Caddy), backend, Postgres, n8n, AI chạy tại chỗ (Ollama)
+# Chỉ Caddy mở ra Internet (80/443). Postgres, n8n, Ollama, runners chỉ nằm trong mạng nội bộ của Docker.
+name: hr
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN}
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./portal:/srv/portal:ro
+      - caddy-data:/data
+      - caddy-config:/config
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    env_file: .env.db                      # POSTGRES_PASSWORD
+    volumes: ['db-data:/var/lib/postgresql/data']
+    networks: [du-lieu]                    # n8n và web không nằm trong mạng này nên không thể nối vào database
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -h 127.0.0.1']
+      interval: 5s
+      retries: 20
+  api:
+    build: ./backend
+    image: hr-api:latest
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file:
+      - .env.api                           # DATABASE_URL
+      - path: .env.gemini                  # GEMINI_KEY_1..3
+        required: false
+    environment:
+      PUBLIC_API_URL: https://${PORTAL_DOMAIN}/api   # link mở tệp cho người dùng
+      INTERNAL_API_URL: http://api:8000/api          # link tải tệp cho n8n, đi trong mạng nội bộ
+      TZ: UTC
+    volumes: ['files:/data/files']
+    networks: [default, du-lieu]
+  n8n:
+    image: docker.io/n8nio/n8n:${N8N_VERSION}
+    restart: unless-stopped
+    env_file: .env.n8n
+    environment:
+      N8N_HOST: n8n.${BASE_DOMAIN}
+      N8N_PROTOCOL: https
+      N8N_EDITOR_BASE_URL: https://n8n.${BASE_DOMAIN}/
+      WEBHOOK_URL: https://n8n.${BASE_DOMAIN}/
+      N8N_PROXY_HOPS: '1'
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+      TZ: Asia/Ho_Chi_Minh
+      N8N_RUNNERS_MODE: external
+      N8N_RUNNERS_BROKER_LISTEN_ADDRESS: 0.0.0.0
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+    volumes: ['n8n-data:/home/node/.n8n']
+  runners:
+    image: ghcr.io/n8n-io/runners:${N8N_VERSION}
+    restart: unless-stopped
+    depends_on: [n8n]
+    env_file: .env.n8n
+    environment:
+      N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
+      N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: '15'
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    ports: ['127.0.0.1:11434:11434']
+    environment:
+      OLLAMA_KEEP_ALIVE: '-1'
+      OLLAMA_CONTEXT_LENGTH: '16384'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_MAX_LOADED_MODELS: '3'
+    volumes: ['ollama:/root/.ollama']
+networks:
+  du-lieu:
+    internal: true
+volumes:
+  n8n-data:
+  ollama:
+  caddy-data:
+  caddy-config:
+  db-data:
+  files:

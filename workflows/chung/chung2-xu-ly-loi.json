@@ -1,0 +1,278 @@
+{
+  "id": "hrChungLoi000001",
+  "name": "CHUNG 2 · Xử lý lỗi tập trung",
+  "nodes": [
+    {
+      "id": "0837cea2-7eca-505f-9957-6676df418ffd",
+      "name": "Giới thiệu luồng",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -110
+      ],
+      "parameters": {
+        "content": "## CHUNG 2 · Xử lý lỗi tập trung\nMọi luồng khi lỗi đều gọi vào đây. Lỗi được ghi vào nhật ký qua backend và gửi thư cho HR; cùng một lỗi lặp lại trong 30 phút chỉ gửi một thư.\n\n**Phụ trách:** Cả nhóm",
+        "width": 780,
+        "height": 240,
+        "color": 1
+      }
+    },
+    {
+      "id": "1b574a01-a0d4-5b25-be66-6116a9f4bd10",
+      "name": "Ghi chú 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "content": "### Ghi lại lỗi",
+        "width": 481,
+        "height": 228,
+        "color": 5
+      }
+    },
+    {
+      "id": "e71d9839-1203-5ce9-9168-b3fafae2559f",
+      "name": "Ghi chú 8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        220
+      ],
+      "parameters": {
+        "content": "### Báo HR một lần",
+        "width": 741,
+        "height": 228,
+        "color": 4
+      }
+    },
+    {
+      "id": "6464d8bb-7300-5f55-b1ad-b53d906ae3fd",
+      "name": "Khi một luồng bị lỗi",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "810dacf7-9937-5c7c-a785-b7573c72afe7",
+      "name": "1 · Tóm tắt lỗi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const e = $input.first().json, ten = e.workflow?.name || 'Không rõ luồng';\nconst nhom = /^TD/.test(ten) ? 'WF1' : /^OB/.test(ten) ? 'WF2' : /^PH/.test(ten) ? 'WF3' : 'system';\nconst loi = e.execution?.error?.message || e.trigger?.error?.message || 'Không rõ lỗi', buoc = e.execution?.lastNodeExecuted || '';\nreturn [{ json: { workflow: nhom, event: 'workflow_error', level: 'error', execution_id: String(e.execution?.id || ''), message: (ten + (buoc ? ', bước “' + buoc + '”' : '') + ': ' + loi).slice(0, 1500), ten, buoc, loi, url: e.execution?.url || '' } }];"
+      }
+    },
+    {
+      "id": "cc67ff8a-da29-5221-b113-74e7b25f009d",
+      "name": "2 · Ghi nhật ký qua backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/api/n8n/logs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "25a91467-5a7f-557d-80ce-70759338e4a9",
+      "name": "3 · Lỗi này đã báo chưa?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9ed32874-b291-5d0f-8992-e3d036372fa6",
+              "leftValue": "={{ $json.notify !== false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5472f1ec-f2a2-52a4-ba98-96f133db3e77",
+      "name": "4 · Soạn thư cảnh báo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $('1 · Tóm tắt lỗi').first().json, r = $input.first().json;\nreturn [{ json: { to: r.hr_email || 'hr@abctech.example', subject: '[ABC Tech | Lỗi tự động] ' + x.ten, html: thu('Một luồng tự động bị lỗi', '<ul><li>Luồng: <b>' + esc(x.ten) + '</b></li><li>Bước: ' + esc(x.buoc || 'không rõ') + '</li><li>Lỗi: ' + esc(x.loi) + '</li><li>Lần chạy: #' + esc(x.execution_id) + '</li></ul>' + p('Dữ liệu đã lưu trong hệ thống, bạn vẫn xử lý được trên cổng HR.')) } }];"
+      }
+    },
+    {
+      "id": "50f5024f-3aa4-5bf3-8b9c-5bebb72a7954",
+      "name": "5 · Gửi thư cho HR",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ABC Tech | Nhân sự",
+          "replyTo": "hr@abctech.example"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fw6f1aLTh9rJ2pbq",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "81505db2-694c-5250-bfde-cc65b8ee73da",
+      "name": "Đã báo trong 30 phút qua",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        490
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Khi một luồng bị lỗi": {
+      "main": [
+        [
+          {
+            "node": "1 · Tóm tắt lỗi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 · Tóm tắt lỗi": {
+      "main": [
+        [
+          {
+            "node": "2 · Ghi nhật ký qua backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 · Ghi nhật ký qua backend": {
+      "main": [
+        [
+          {
+            "node": "3 · Lỗi này đã báo chưa?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 · Lỗi này đã báo chưa?": {
+      "main": [
+        [
+          {
+            "node": "4 · Soạn thư cảnh báo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Đã báo trong 30 phút qua",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 · Soạn thư cảnh báo": {
+      "main": [
+        [
+          {
+            "node": "5 · Gửi thư cho HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

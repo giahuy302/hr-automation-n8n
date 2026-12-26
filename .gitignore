@@ -2,13 +2,20 @@
 node_modules/
 dist/
 
-# Cấu hình riêng từng máy (mẫu: frontend/.env.example)
+# Key, mật khẩu và cấu hình riêng từng máy. Chỉ các tệp mẫu .example được đưa lên
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+client_secret*.json
+
+# Bản sao lưu database, tệp của ứng viên, bản web đã dựng trên máy chủ
+*.dump
+*.tgz
+deploy/portal/
 
 # Cấu hình trình soạn thảo
 .vscode/
+.claude/
 
 # Hệ điều hành
 .DS_Store

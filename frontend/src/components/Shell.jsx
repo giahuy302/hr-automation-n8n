@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Bell, Briefcase, CalendarBlank, ChatCircleText, GearSix, IdentificationCard, ListChecks, SignOut, SquaresFour, UsersThree, WarningCircle } from '@phosphor-icons/react';
+import { Bell, Briefcase, CalendarBlank, ChartLineUp, ChatCircleText, ChatsCircle, ClipboardText, GearSix, GraduationCap, IdentificationCard, Lifebuoy, ListChecks, SignOut, Sparkle, SquaresFour, UsersThree, WarningCircle } from '@phosphor-icons/react';
 import { useStore } from '../store.jsx';
 import { Mark, useAuth } from '../auth.jsx';
 import { dayKey, left, span, time, today } from '../format.js';
@@ -61,23 +61,33 @@ export default function Shell() {
   const notifCount = review.length + reports.length + support.length;
 
   const NAV = [
-    { group: null, items: [{ to: '/', label: 'Tổng quan', icon: SquaresFour, end: true }] },
+    { group: null, items: [
+      { to: '/tong-quan', label: 'Tổng quan', icon: SquaresFour, end: true },
+      { to: '/nhan-vien', label: 'Nhân viên', icon: IdentificationCard },
+      { to: '/tro-ly', label: 'Trợ lý HR', icon: Sparkle },
+    ] },
     { group: 'Tuyển dụng', items: [
       { to: '/ung-vien', label: 'Ứng viên', icon: UsersThree, count: review.length, countLabel: 'hồ sơ chờ duyệt' },
       { to: '/vi-tri', label: 'Vị trí tuyển dụng', icon: Briefcase },
       { to: '/lich-phong-van', label: 'Lịch phỏng vấn', icon: CalendarBlank },
     ] },
-    { group: 'Nhân sự', items: [
-      { to: '/nhan-vien', label: 'Nhân viên', icon: IdentificationCard },
-      { to: '/onboarding', label: 'Onboarding', icon: ListChecks, count: reports.length, countLabel: 'báo cáo chờ duyệt' },
-      { to: '/phan-hoi', label: 'Phản hồi & KPI', icon: ChatCircleText, count: support.length, countLabel: 'đề xuất chờ duyệt' },
+    { group: 'Onboarding', items: [
+      { to: '/onboarding', label: 'Duyệt báo cáo', icon: ClipboardText, end: true, count: reports.length, countLabel: 'báo cáo chờ duyệt' },
+      { to: '/onboarding/tien-do', label: 'Tiến độ', icon: ListChecks },
+      { to: '/onboarding/dao-tao', label: 'Đào tạo', icon: GraduationCap },
+      { to: '/onboarding/hoi-dap', label: 'Hỏi đáp, tra cứu', icon: ChatsCircle },
+    ] },
+    { group: 'Phản hồi & KPI', items: [
+      { to: '/phan-hoi', label: 'Phản hồi', icon: ChatCircleText, count: support.length, countLabel: 'đề xuất chờ duyệt' },
+      { to: '/viec-ho-tro', label: 'Việc hỗ trợ', icon: Lifebuoy },
+      { to: '/kpi', label: 'KPI', icon: ChartLineUp },
     ] },
   ];
 
   return (
     <div className="app">
       <div className="mobile-bar">
-        <Link to="/" className="brand-mini"><Mark /><b>ABC Tech</b></Link>
+        <Link to="/tong-quan" className="brand-mini"><Mark /><b>ABC Tech</b></Link>
         <button className={`burger ${menu ? 'x' : ''}`} onClick={() => setMenu((m) => !m)} aria-label={menu ? 'Đóng menu' : 'Mở menu'} aria-expanded={menu}>
           <span /><span />
         </button>
@@ -85,7 +95,7 @@ export default function Shell() {
 
       <aside className={`sidebar ${menu ? 'open' : ''}`} aria-label="Điều hướng chính">
         <div className="sidebar-core">
-          <Link to="/" className="brand">
+          <Link to="/tong-quan" className="brand">
             <Mark />
             <span><b>ABC Tech</b><small>Phòng Nhân sự</small></span>
           </Link>

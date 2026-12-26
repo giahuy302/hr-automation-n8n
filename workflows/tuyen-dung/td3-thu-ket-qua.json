@@ -1,0 +1,315 @@
+{
+  "id": "hrTD4ThuKetQua01",
+  "name": "TD3 · Thư kết quả và cập nhật",
+  "nodes": [
+    {
+      "id": "d175205b-5e50-5507-8862-e39330290580",
+      "name": "Giới thiệu luồng",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -224
+      ],
+      "parameters": {
+        "content": "## TD3 · Thư kết quả và cập nhật\nMọi thư báo thay đổi của hồ sơ đi qua đây: không phù hợp, rút hồ sơ, hết hạn chọn giờ, xin giờ khác, trùng giờ, nhắc chọn giờ, quá hạn HR duyệt.\nBackend đã đổi trạng thái trước; luồng chỉ huỷ lịch (nếu có) và gửi thư.\n\n**Phụ trách:** Gia Huy (WF1)",
+        "width": 780,
+        "height": 240,
+        "color": 4
+      }
+    },
+    {
+      "id": "066b9bdb-786e-568e-a9b3-facb47b8811c",
+      "name": "Ghi chú 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "content": "### Đọc hồ sơ",
+        "width": 481,
+        "height": 228,
+        "color": 5
+      }
+    },
+    {
+      "id": "7f36041f-8eef-5d42-b9ad-58cece789a33",
+      "name": "Ghi chú 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        106
+      ],
+      "parameters": {
+        "content": "### Huỷ lịch",
+        "width": 221,
+        "height": 228,
+        "color": 3
+      }
+    },
+    {
+      "id": "dc72a48a-0c2e-5175-9150-14f5d034679d",
+      "name": "Ghi chú 8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        980,
+        220
+      ],
+      "parameters": {
+        "content": "### Soạn và gửi thư",
+        "width": 481,
+        "height": 228,
+        "color": 4
+      }
+    },
+    {
+      "id": "a4cdce8e-cc99-52a3-b598-a48187d939f6",
+      "name": "Việc mới: cần báo kết quả",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "66c95271-5212-57e0-b96f-b429f621e771",
+      "name": "1 · Lấy hồ sơ ứng viên",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8000/api/n8n/candidates/{{ $json.entity_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "ca62d637-596a-5af4-9408-b8d06885c280",
+      "name": "2 · Có lịch cần huỷ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3955ae18-fed5-56d4-9a7b-49b8f40684b0",
+              "leftValue": "={{ !!$('Việc mới: cần báo kết quả').first().json.payload.calendar_event_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1afec22b-8199-5e49-8125-c488d9bd4386",
+      "name": "3 · Huỷ lịch Google Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        780,
+        186.0
+      ],
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "Lịch chính của tài khoản đang nối"
+        },
+        "eventId": "={{ $('Việc mới: cần báo kết quả').first().json.payload.calendar_event_id }}",
+        "options": {
+          "sendUpdates": "all"
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zS7x6xNhJMoIo83s",
+          "name": "Google Calendar account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "id": "c7385931-12fe-5bc2-8de1-177cbf5a25a1",
+      "name": "4 · Chọn mẫu thư",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $('1 · Lấy hồ sơ ứng viên').first().json, viec = $('Việc mới: cần báo kết quả').first().json.payload || {};\nconst vt = '<b>' + esc(x.job_title) + '</b>', chao = p('Chào bạn ' + esc(x.full_name) + ','), ghiChu = viec.note ? p('Lời nhắn của ứng viên: “' + esc(viec.note) + '”') : '';\nconst ketThuc = viec.from === 'interviewed'\n  ? 'Cảm ơn bạn đã dành thời gian phỏng vấn vị trí ' + vt + '. Sau khi cân nhắc, chúng tôi rất tiếc chưa thể mời bạn vào vị trí này trong đợt tuyển dụng hiện tại.'\n  : ['awaiting_candidate', 'interview_scheduled', 'needs_scheduling'].includes(viec.from)\n    ? 'Chúng tôi rất tiếc phải dừng quy trình phỏng vấn vị trí ' + vt + ' với bạn. Lời mời và lịch hẹn trước đó (nếu có) không còn hiệu lực.'\n    : 'Cảm ơn bạn đã ứng tuyển vị trí ' + vt + '. Sau khi xem xét hồ sơ và yêu cầu công việc, chúng tôi rất tiếc chưa thể mời bạn vào vòng tiếp theo.';\n// [tiêu đề cho ứng viên, nội dung cho ứng viên, nội dung báo HR]\nconst MAU = {\n  rejected: ['Kết quả hồ sơ ứng tuyển', p(ketThuc) + p('Chúc bạn sớm tìm được công việc phù hợp.'), ''],\n  withdrawn: ['Xác nhận rút hồ sơ', p('ABC Tech đã ghi nhận đề nghị rút hồ sơ của bạn cho vị trí ' + vt + '. Cảm ơn bạn đã quan tâm.'), 'Ứng viên đã rút hồ sơ.'],\n  expired: ['Lời mời phỏng vấn đã hết hạn', p('Chúng tôi chưa nhận được lựa chọn giờ phỏng vấn của bạn cho vị trí ' + vt + '. Nếu vẫn quan tâm, bạn trả lời email này và cho biết thời gian thuận tiện.'), 'Ứng viên chưa chọn giờ trong hạn. Bạn có thể gửi lại khung giờ trên cổng.'],\n  reschedule: ['Đã nhận đề nghị đổi giờ', p('ABC Tech đã nhận đề nghị đổi giờ phỏng vấn vị trí ' + vt + '. Bộ phận Tuyển dụng sẽ liên hệ qua email này. Chưa có lịch nào được xác nhận.'), 'Ứng viên cần khung giờ khác.'],\n  conflict: ['Khung giờ vừa thay đổi', p('Rất tiếc, khung giờ bạn chọn vừa có lịch khác. Bộ phận Tuyển dụng sẽ gửi lại các khung giờ mới.'), 'Khung giờ ứng viên chọn vừa bị trùng lịch. Hãy gửi lại khung giờ trên cổng.'],\n  no_slots: ['Cập nhật việc sắp xếp phỏng vấn', p('Bộ phận Tuyển dụng đang sắp xếp thêm khung giờ phỏng vấn cho vị trí ' + vt + '. Chúng tôi sẽ gửi lời mời qua email này khi có giờ phù hợp. Cảm ơn bạn đã chờ.'), 'Lịch của bạn không còn khung giờ trống trong khoảng ngày cài đặt nên chưa gửi được lời mời. Hãy mở thêm giờ trong phần Cài đặt hoặc dọn lịch rồi gửi lại.'],\n  hr_overdue: ['', '', 'Hồ sơ đã quá hạn duyệt. Ứng viên vẫn đang chờ kết quả.'],\n  reminder: ['Nhắc bạn chọn giờ phỏng vấn', p('Lời mời phỏng vấn vị trí ' + vt + ' đang chờ bạn chọn giờ' + (x.expires_at ? ', hạn trả lời là <b>' + esc(gio(x.expires_at)) + '</b>' : '') + '.') + (x.choose_url ? nut(x.choose_url, 'Chọn giờ phỏng vấn') : ''), ''],\n}[viec.kind];\nif (!MAU) throw new Error('Chưa có mẫu thư cho loại: ' + viec.kind);\nconst thuGui = [];\nif (MAU[0]) thuGui.push({ json: { to: x.email, subject: '[ABC Tech] ' + MAU[0] + ' — ' + x.job_title + ' | ' + x.candidate_id, html: thu(MAU[0], chao + MAU[1]) } });\nif (MAU[2]) thuGui.push({ json: { to: x.hr_email, subject: '[ABC Tech | HR] ' + x.candidate_id + ' — ' + x.full_name + ' cần bạn xem', html: thu('Hồ sơ cần HR xử lý', p('<b>' + esc(x.full_name) + '</b> · ' + esc(x.job_title)) + p(MAU[2]) + ghiChu + nut(x.portal_url, 'Mở hồ sơ trên cổng HR')) } });\nreturn thuGui;"
+      }
+    },
+    {
+      "id": "9488a36b-53ec-555b-92d1-3c7eb6c343ca",
+      "name": "5 · Gửi thư",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ABC Tech | Nhân sự",
+          "replyTo": "hr@abctech.example"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fw6f1aLTh9rJ2pbq",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Việc mới: cần báo kết quả": {
+      "main": [
+        [
+          {
+            "node": "1 · Lấy hồ sơ ứng viên",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 · Lấy hồ sơ ứng viên": {
+      "main": [
+        [
+          {
+            "node": "2 · Có lịch cần huỷ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 · Có lịch cần huỷ?": {
+      "main": [
+        [
+          {
+            "node": "3 · Huỷ lịch Google Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "4 · Chọn mẫu thư",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 · Huỷ lịch Google Calendar": {
+      "main": [
+        [
+          {
+            "node": "4 · Chọn mẫu thư",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 · Chọn mẫu thư": {
+      "main": [
+        [
+          {
+            "node": "5 · Gửi thư",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true,
+    "errorWorkflow": "hrChungLoi000001"
+  },
+  "pinData": {
+    "Việc mới: cần báo kết quả": [
+      {
+        "json": {
+          "event_id": 0,
+          "type": "candidate.notice",
+          "entity_id": "CAN-0022",
+          "payload": {
+            "kind": "rejected",
+            "from": "awaiting_hr",
+            "calendar_event_id": ""
+          }
+        }
+      }
+    ]
+  },
+  "active": false,
+  "tags": []
+}

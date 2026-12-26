@@ -1,0 +1,159 @@
+# HR Automation - chạy cả hệ thống trên máy cá nhân bằng một lệnh:
+#     docker compose up -d --build
+# Web: http://localhost:5173    n8n: http://localhost:5678    Hướng dẫn: docs/cai-dat.md
+# Không có tệp .env vẫn chạy được bằng giá trị mặc định. Bản chạy trên máy chủ của nhóm nằm ở deploy/compose.yml.
+name: abctech-hr
+
+services:
+  # ---------- chạy một lần rồi dừng ----------
+  tao-khoa:                                  # sinh mật khẩu và khoá ngẫu nhiên riêng cho máy này, lần sau dùng lại
+    image: pgvector/pgvector:pg17
+    entrypoint: ['sh', '/cai-dat/tao-khoa.sh']
+    network_mode: none
+    volumes:
+      - ./docker:/cai-dat:ro
+      - khoa-backend:/khoa-backend
+      - khoa-n8n:/khoa-n8n
+
+  cai-dat-db:                                # đặt tài khoản HR, email, khoá theo .env; nạp dữ liệu mô phỏng
+    image: pgvector/pgvector:pg17
+    entrypoint: ['sh', '/cai-dat/cai-dat-db.sh']
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      HR_EMAIL: ${HR_EMAIL:-hr@abctech.example}
+      HR_PASSWORD: ${HR_PASSWORD:-AbcTech@2026}
+      PORTAL_URL: http://localhost:${WEB_PORT:-5173}
+      SO_TAY_FILE_ID: ${SO_TAY_FILE_ID:-}
+      DU_LIEU_MO_PHONG: ${DU_LIEU_MO_PHONG:-co}
+    volumes:
+      - ./docker:/cai-dat:ro
+      - khoa-backend:/khoa
+    networks: [du-lieu]
+
+  # ---------- chạy liên tục ----------
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    depends_on:
+      tao-khoa: { condition: service_completed_successfully }
+    environment:
+      POSTGRES_PASSWORD_FILE: /khoa/postgres
+    volumes:                                 # các tệp .sql chỉ chạy ở lần đầu, khi database còn trống
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/20-seed.sql:ro
+      - ./database/so-tay.sql:/docker-entrypoint-initdb.d/30-so-tay.sql:ro
+      - ./database/du-lieu-mo-phong.sql:/docker-entrypoint-initdb.d/40-du-lieu-mo-phong.sql:ro
+      - khoa-backend:/khoa:ro
+      - db-data:/var/lib/postgresql/data
+    networks: [du-lieu]                      # n8n và web không nằm trong mạng này nên không thể nối vào database
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -h 127.0.0.1']
+      interval: 3s
+      retries: 40
+
+  api:
+    build: ./backend
+    image: abctech-hr-api
+    restart: unless-stopped
+    depends_on:
+      cai-dat-db: { condition: service_completed_successfully }
+    environment:
+      PUBLIC_API_URL: http://localhost:${WEB_PORT:-5173}/api   # link mở tệp cho người dùng
+      INTERNAL_API_URL: http://api:8000/api                    # link tải tệp cho n8n, đi trong mạng nội bộ
+      GEMINI_KEY_1: ${GEMINI_KEY_1:-}
+      GEMINI_KEY_2: ${GEMINI_KEY_2:-}
+      GEMINI_KEY_3: ${GEMINI_KEY_3:-}
+      TZ: UTC
+    volumes:
+      - khoa-backend:/khoa:ro
+      - files:/data/files
+    networks: [default, du-lieu]
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_HR_EMAIL: ${HR_EMAIL:-hr@abctech.example}
+        VITE_CHAT_URL: http://localhost:${N8N_PORT:-5678}/webhook/5a7e0c1d-9b3f-4c26-8e41-d2f6a8b0c317/chat
+        VITE_ASSISTANT_URL: http://localhost:${N8N_PORT:-5678}/webhook/tro-ly-hr
+    image: abctech-hr-web
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ['127.0.0.1:${WEB_PORT:-5173}:80']
+
+  n8n:
+    image: docker.io/n8nio/n8n:2.45.5
+    restart: unless-stopped
+    entrypoint: ['tini', '--', 'sh', '/cai-dat/n8n-khoi-dong.sh']   # nạp luồng rồi mới mở n8n
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ['127.0.0.1:${N8N_PORT:-5678}:5678']
+    environment:
+      HR_EMAIL: ${HR_EMAIL:-hr@abctech.example}
+      HR_PASSWORD: ${HR_PASSWORD:-AbcTech@2026}
+      PORTAL_URL: http://localhost:${WEB_PORT:-5173}
+      SO_TAY_FILE_ID: ${SO_TAY_FILE_ID:-}
+      N8N_EDITOR_BASE_URL: http://localhost:${N8N_PORT:-5678}/
+      WEBHOOK_URL: http://localhost:${N8N_PORT:-5678}/
+      N8N_SECURE_COOKIE: 'false'             # máy cá nhân dùng http, Safari cần dòng này
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+      TZ: Asia/Ho_Chi_Minh
+      N8N_RUNNERS_MODE: external
+      N8N_RUNNERS_BROKER_LISTEN_ADDRESS: 0.0.0.0
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+    volumes:
+      - ./docker:/cai-dat:ro
+      - ./workflows:/luong:ro
+      - khoa-n8n:/khoa:ro
+      - n8n-data:/home/node/.n8n
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:5678/healthz >/dev/null || exit 1']
+      interval: 5s
+      start_period: 180s
+      retries: 10
+
+  runners:                                   # chạy các ô Code của n8n, tách riêng khỏi n8n
+    image: ghcr.io/n8n-io/runners:2.45.5
+    restart: unless-stopped
+    entrypoint: ['tini', '--', 'sh', '-c', '. /khoa/n8n.env && export N8N_RUNNERS_AUTH_TOKEN && exec /usr/local/bin/task-runner-launcher javascript']
+    depends_on: [n8n]
+    environment:
+      N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
+      N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: '15'
+    volumes: ['khoa-n8n:/khoa:ro']
+
+  # ---------- gói AI: chỉ chạy khi .env có COMPOSE_PROFILES=ai, chiếm khoảng 10 GB ổ đĩa ----------
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ai]
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: '-1'
+    volumes: ['ollama:/root/.ollama']
+    healthcheck:
+      test: ['CMD', 'ollama', 'list']
+      interval: 3s
+      retries: 20
+
+  ollama-tai:                                # tải mô hình đổi câu chữ thành dãy số ý nghĩa cho phần Hỏi đáp
+    image: ollama/ollama:latest
+    profiles: [ai]
+    entrypoint: ['ollama', 'pull', 'bge-m3']
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+
+networks:
+  du-lieu:
+    internal: true
+
+volumes:
+  khoa-backend:
+  khoa-n8n:
+  db-data:
+  files:
+  n8n-data:
+  ollama:

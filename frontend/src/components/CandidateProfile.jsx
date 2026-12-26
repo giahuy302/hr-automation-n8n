@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { ArrowsOut, CheckCircle, FilePdf, VideoCamera, WarningCircle } from '@phosphor-icons/react';
 import { ACTIONS, actionsFor, useStore } from '../store.jsx';
 import { useAct } from './MoveFlow.jsx';
-import { Avatar, Btn, Score, StatusTag, Tag, WaitBar } from './ui.jsx';
+import { openPrivateFile } from '../lib/api.js';
+import { Avatar, Btn, Score, StatusTag, Tag, WaitBar, useToast } from './ui.jsx';
 import { date, left, shortDate, span, time, when } from '../format.js';
 
 const LEVEL = ['Chưa thấy trong CV', 'Chỉ liệt kê', 'Có việc làm cụ thể'];
@@ -32,7 +33,7 @@ export function ProfileHeader({ c, full = false }) {
       <div style={{ minWidth: 0, flex: 1 }}>
         {full ? <h1>{c.name}</h1> : <h2>{c.name}</h2>}
         <p>{c.jobTitle} · {c.id} · nộp {date(c.applied)}</p>
-        <div className="topics" style={{ marginTop: 8 }}><StatusTag status={c.status} />{c.sample && <Tag>Hồ sơ mẫu</Tag>}</div>
+        <div className="topics" style={{ marginTop: 8 }}><StatusTag status={c.status} /></div>
       </div>
       {!full && <Link className="icon-btn" to={`/ung-vien/${c.id}`} title="Mở trang đầy đủ" aria-label="Mở trang đầy đủ" style={{ marginRight: 4 }}><ArrowsOut size={18} weight="light" /></Link>}
     </div>
@@ -41,11 +42,13 @@ export function ProfileHeader({ c, full = false }) {
 
 export function Actions({ c }) {
   const act = useAct();
+  const toast = useToast();
   return (
     <div className="actions-bar">
       {actionsFor(c).map((k) => <Btn key={k} kind={ACTIONS[k].kind} onClick={() => act(c, k)}>{ACTIONS[k].label}</Btn>)}
       {c.interview?.meet && c.status === 'interview_scheduled' && <Btn as="a" href={c.interview.meet} target="_blank" rel="noreferrer" icon={VideoCamera}>Google Meet</Btn>}
-      {c.cvUrl && <Btn as="a" href={c.cvUrl} target="_blank" rel="noreferrer" icon={FilePdf}>CV gốc</Btn>}
+      {c.cvStored ? <Btn icon={FilePdf} onClick={() => openPrivateFile('cv', c.id).catch((x) => toast({ tone: 'error', title: 'Chưa mở được CV', detail: x.message }))}>CV gốc</Btn>
+        : c.cvUrl && <Btn as="a" href={c.cvUrl} target="_blank" rel="noreferrer" icon={FilePdf}>CV gốc</Btn>}
     </div>
   );
 }

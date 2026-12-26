@@ -6,7 +6,8 @@
 --   3. Dữ liệu demo: ứng viên ở đủ các bước, nhân viên đang onboarding, KPI, phản hồi, việc hỗ trợ.
 --      Toàn bộ là dữ liệu giả (is_sample = true, email @example.com). Mốc thời gian tính theo lúc chạy file,
 --      nên hạn duyệt và lịch hẹn trên giao diện luôn gần với hiện tại. Không cần demo thì xoá phần 3.
--- Trước khi dùng thật: đổi hr_accounts, hr_notify_email, demo_email, webhook_base và link_secret ở phần 1.
+-- Chạy bằng Docker thì hr_notify_email, demo_email, portal_url lấy từ tệp .env (docker/cai-dat-db.sh).
+-- Trước khi dùng thật: bật wf2_send_to_real_email để thư tới đúng email nhân viên.
 -- ============================================================================
 
 begin;
@@ -15,11 +16,9 @@ begin;
 -- 1. Cài đặt quy trình. Chạy lại thì giữ giá trị đang có.
 -- ---------------------------------------------------------------------------
 insert into public.app_settings (key, value, description) values
-  ('hr_accounts', '["whateverholding246@gmail.com"]', 'Email các tài khoản Supabase Auth được vào cổng HR (chữ thường)'),
-  ('hr_notify_email', '"whateverholding246@gmail.com"', 'Email HR nhận hồ sơ mới, nhắc quá hạn và cảnh báo lỗi'),
-  ('demo_email', '"whateverholding246@gmail.com"', 'Hộp thư nhận mọi thư của WF2 khi wf2_send_to_real_email = false'),
-  ('webhook_base', '"https://huylg.app.n8n.cloud/webhook"', 'Địa chỉ webhook production của n8n, không có / ở cuối. WF2 dùng để dựng nút Báo cáo / Duyệt trong email'),
-  ('link_secret', '"abctech-DLxnGmSuPZ_n-Fl--ZK0cqAx"', 'Chuỗi ký link trong email WF2. Đổi chuỗi này thì mọi nút trong email cũ hết hiệu lực'),
+  ('hr_notify_email', '"hr@abctech.example"', 'Email HR nhận hồ sơ mới, nhắc quá hạn và cảnh báo lỗi'),
+  ('demo_email', '"hr@abctech.example"', 'Hộp thư nhận mọi thư của WF2 khi wf2_send_to_real_email = false'),
+  ('link_secret', to_jsonb(encode(gen_random_bytes(24), 'hex')), 'Chuỗi ký link trong email, mỗi máy tự sinh một chuỗi riêng. Đổi chuỗi này thì mọi link trong email cũ hết hiệu lực'),
   ('priority_score', '70', 'Từ điểm này AI đánh dấu nên ưu tiên xem'),
   ('hr_review_hours', '72', 'Thời gian chờ HR duyệt trước khi chuyển hr_overdue'),
   ('candidate_choice_hours', '24', 'Thời gian ứng viên chọn giờ phỏng vấn'),
@@ -35,7 +34,11 @@ insert into public.app_settings (key, value, description) values
   ('training_ai', 'true', 'WF2: dùng AI gợi ý thêm tối đa 2 khoá học khi tạo lộ trình đào tạo'),
   ('proof_drive_folder_id', '"root"', 'WF2: thư mục Google Drive hứng tệp nhân viên nộp (root = My Drive)'),
   ('wf2_dry_run', 'false', 'WF2: true = chạy thử, không gửi email nào'),
-  ('wf2_send_to_real_email', 'true', 'WF2: true = gửi đúng email nhân viên; false = dồn mọi thư về demo_email')
+  ('wf2_send_to_real_email', 'false', 'WF2: true = gửi đúng email nhân viên; false = dồn mọi thư về demo_email'),
+  ('auto_review_calendar', 'true', 'WF1: true = hồ sơ đạt ngưỡng ưu tiên thì tự đặt lịch nhắc HR duyệt trên Google Calendar'),
+  ('portal_url', '"http://localhost:5173"', 'Địa chỉ web (cổng HR, trang ứng tuyển, trang chọn lịch…) dùng để tạo link trong email'),
+  ('handbook_file_id', '""', 'Mã tệp Google Docs của sổ tay nhân viên, luồng HD1 đọc từ đây'),
+  ('handbook_version', '""', 'Dấu nhận biết bản sổ tay đang dùng, backend tự ghi')
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------------------

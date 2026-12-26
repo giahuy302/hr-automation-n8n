@@ -1,6 +1,6 @@
 -- ============================================================================
--- ABC TECH · HR AUTOMATION — SCHEMA (PostgreSQL 17 / Supabase)
--- Chạy một lần trên schema public trống, trong Supabase SQL Editor. Sau đó chạy seed.sql.
+-- ABC TECH · HR AUTOMATION — SCHEMA (PostgreSQL 17 + pgvector, tự host)
+-- Chạy một lần trên database trống bằng tài khoản postgres, sau đó chạy seed.sql (dữ liệu mẫu).
 --
 -- Nguyên tắc:
 --   * Danh mục có mã 3 chữ số (JOB-001, CRS-001, TPL-001); các bảng còn lại có mã TIỀN TỐ-NNNN do DB sinh
@@ -9,14 +9,16 @@
 --   * Thời điểm lưu timestamptz (UTC); ngày nghiệp vụ lưu date.
 --   * Không lưu số liệu suy ra được (tỷ lệ, ROI, trạng thái quá hạn, báo cáo tuần): tính bằng VIEW.
 --   * Dữ liệu mẫu được đánh dấu is_sample = true trên ứng viên / nhân viên.
---   * Bảo mật: RLS bật trên mọi bảng. Người chưa đăng nhập không đọc được gì. Tài khoản đăng nhập chỉ đọc được
---     khi email nằm trong app_settings.hr_accounts, và chỉ ghi qua các hàm hr_*. n8n kết nối bằng tài khoản
---     postgres nên không bị các quy tắc này chặn.
+--   * Bảo mật: chỉ backend nối vào database, bằng tài khoản hr_api không có quyền đổi cấu trúc hay xoá bảng.
+--     Web và n8n chỉ gọi backend. Thao tác của HR chạy qua các hàm hr_*, hàm tự kiểm tra tài khoản HR.
 -- ============================================================================
 
 -- ---------------------------------------------------------------------------
 -- Hàm dùng chung
 -- ---------------------------------------------------------------------------
+create extension if not exists pgcrypto;  -- băm mật khẩu HR (bcrypt)
+create extension if not exists vector;    -- tìm theo nghĩa trong sổ tay
+
 create or replace function public.set_updated_at()
 returns trigger language plpgsql set search_path = '' as $$
 begin
@@ -123,6 +125,8 @@ create table public.candidates (
   status            text not null default 'received' references public.candidate_statuses (code),
   source            text not null default 'application_form' check (source in ('application_form', 'manual')),
   cv_url            text,
+  cv_path           text,
+  cv_mime           text,
   cover_letter      text,
   hr_note           text,
   consent_at        timestamptz,
@@ -246,6 +250,7 @@ create table public.onboarding_tasks (
   submitted_at      timestamptz,
   proof_name        text,
   proof_url         text,
+  proof_files       jsonb not null default '[]'::jsonb,
   hr_review         text check (hr_review in ('approved', 'returned')),
   hr_note           text,
   reviewed_at       timestamptz,
@@ -454,28 +459,67 @@ from public.trainings t
 join public.courses c on c.course_id = t.course_id;
 
 -- ---------------------------------------------------------------------------
--- 8. Bảo mật: bật RLS trên mọi bảng
+-- 8. Backend: ứng dụng được gọi, hàng đợi việc cho n8n, lời mời phỏng vấn, sổ tay
 -- ---------------------------------------------------------------------------
-alter table public.jobs enable row level security;
-alter table public.job_skills enable row level security;
-alter table public.courses enable row level security;
-alter table public.onboarding_templates enable row level security;
-alter table public.candidate_statuses enable row level security;
-alter table public.candidates enable row level security;
-alter table public.cv_analyses enable row level security;
-alter table public.interviews enable row level security;
-alter table public.candidate_events enable row level security;
-alter table public.employees enable row level security;
-alter table public.onboarding_tasks enable row level security;
-alter table public.trainings enable row level security;
-alter table public.kpi_records enable row level security;
-alter table public.feedback enable row level security;
-alter table public.support_actions enable row level security;
-alter table public.app_settings enable row level security;
-alter table public.automation_logs enable row level security;
+-- Ứng dụng được gọi backend bằng API key (n8n). Chỉ lưu bản băm SHA-256, không lưu key.
+create table public.api_clients (
+  client_id     text primary key,
+  name          text not null,
+  scope         text not null default 'n8n' check (scope in ('n8n', 'gemini')),
+  key_hash      text not null unique check (key_hash ~ '^[0-9a-f]{64}$'),
+  active        boolean not null default true,
+  last_used_at  timestamptz,
+  created_at    timestamptz not null default now()
+);
+comment on table public.api_clients is 'Ứng dụng được phép gọi backend bằng API key. Chỉ lưu SHA-256 của key.';
+
+-- Hàng đợi việc cho n8n (outbox): backend ghi cùng transaction với dữ liệu, n8n nhận từng việc rồi báo kết quả.
+create table public.outbox_events (
+  event_id      bigint generated always as identity primary key,
+  type          text not null,
+  entity_id     text not null,
+  payload       jsonb not null default '{}'::jsonb,
+  status        text not null default 'pending' check (status in ('pending', 'processing', 'done', 'failed')),
+  attempts      smallint not null default 0,
+  available_at  timestamptz not null default now(),
+  claimed_at    timestamptz,
+  finished_at   timestamptz,
+  last_error    text,
+  created_at    timestamptz not null default now()
+);
+create index outbox_events_queue_idx on public.outbox_events (available_at, event_id) where status in ('pending', 'processing');
+create index outbox_events_entity_idx on public.outbox_events (entity_id, created_at desc);
+comment on table public.outbox_events is 'Việc cần n8n làm (gửi mail, AI, lịch). n8n tắt thì việc nằm chờ ở đây, bật lại chạy tiếp.';
+
+-- Lời mời phỏng vấn: các khung giờ đã đề xuất và lựa chọn của ứng viên (thay cho lệnh Wait trong n8n).
+create table public.interview_invitations (
+  invitation_id  bigint generated always as identity primary key,
+  candidate_id   text not null references public.candidates (candidate_id) on delete cascade,
+  status         text not null default 'preparing' check (status in ('preparing', 'sent', 'answered', 'expired', 'cancelled')),
+  slots          jsonb not null default '[]'::jsonb,
+  expires_at     timestamptz,
+  choice         text check (choice in ('slot', 'other', 'withdraw')),
+  chosen_start   timestamptz,
+  chosen_end     timestamptz,
+  note           text,
+  answered_at    timestamptz,
+  created_at     timestamptz not null default now()
+);
+create unique index interview_invitations_one_open on public.interview_invitations (candidate_id) where status in ('preparing', 'sent');
+create index interview_invitations_candidate_idx on public.interview_invitations (candidate_id, invitation_id desc);
+
+-- Sổ tay nhân viên cho trợ lý hỏi đáp (RAG): mỗi dòng là một mục kèm dãy số thể hiện ý nghĩa (bge-m3, 1024 số).
+create table public.handbook_chunks (
+  chunk_id    bigint generated always as identity primary key,
+  section     text not null,
+  content     text not null,
+  embedding   vector(1024) not null,
+  created_at  timestamptz not null default now()
+);
+comment on table public.handbook_chunks is 'Nạp lại toàn bộ mỗi khi sổ tay đổi. Vài chục dòng nên quét thẳng, chưa cần chỉ mục vector.';
 
 -- ---------------------------------------------------------------------------
--- 9. Link chờ của n8n và kiểm tra tài khoản HR
+-- 9. Tài khoản HR và link chờ của bản n8n cũ
 -- ---------------------------------------------------------------------------
 -- WF1 (HR duyệt CV) và WF3 (HR duyệt hỗ trợ) đứng chờ ở form của n8n; link tiếp tục lưu ở đây để giao diện
 -- gửi quyết định vào đúng lần chờ đó. Chỉ n8n (tài khoản postgres) đọc/ghi bảng này.
@@ -490,45 +534,34 @@ create table public.workflow_waits (
 );
 create unique index workflow_waits_one_open on public.workflow_waits (kind, entity_id) where consumed_at is null;
 comment on table public.workflow_waits is 'Link tiếp tục của execution n8n đang đứng chờ HR (WF1 duyệt CV, WF3 duyệt hỗ trợ). Giao diện duyệt thì n8n gửi vào link này, nên email và giao diện chạy cùng một nhánh.';
-alter table public.workflow_waits enable row level security;
 
--- true khi email của phiên đăng nhập nằm trong app_settings.hr_accounts
+-- Tài khoản vào cổng HR. Không có trang đăng ký; tạo hoặc đổi mật khẩu bằng deploy/dat-mat-khau-hr.sh.
+create table public.hr_users (
+  email          text primary key check (email = lower(btrim(email)) and email like '%_@_%'),
+  password_hash  text not null check (password_hash like '$2_$%'),
+  active         boolean not null default true,
+  last_login_at  timestamptz,
+  created_at     timestamptz not null default now()
+);
+comment on table public.hr_users is 'Tài khoản HR. Chỉ lưu bản băm bcrypt của mật khẩu.';
+
+-- Phiên đăng nhập: trình duyệt giữ mã phiên, database chỉ giữ SHA-256 của mã nên lộ bảng này cũng không đăng nhập được.
+create table public.hr_sessions (
+  token_hash  text primary key check (token_hash ~ '^[0-9a-f]{64}$'),
+  email       text not null references public.hr_users (email) on update cascade on delete cascade,
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null
+);
+create index hr_sessions_email_idx on public.hr_sessions (email);
+
+-- true khi người đang thao tác (backend ghi vào app.hr_email sau khi kiểm tra phiên) là tài khoản HR còn hoạt động
 create or replace function public.is_hr()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce((select s.value ? lower(auth.jwt() ->> 'email') from public.app_settings s where s.key = 'hr_accounts'), false)
+  select exists (select 1 from public.hr_users u where u.active and u.email = pg_catalog.current_setting('app.hr_email', true))
 $$;
 
 -- ---------------------------------------------------------------------------
--- 10. Quyền trên bảng: bỏ quyền mặc định của Supabase, chỉ mở quyền đọc cho tài khoản HR
--- ---------------------------------------------------------------------------
-revoke all on all tables in schema public from anon, authenticated;
-revoke all on all sequences in schema public from anon, authenticated;
-
-grant select on
-  public.jobs, public.job_skills, public.courses, public.onboarding_templates, public.candidate_statuses,
-  public.candidates, public.cv_analyses, public.interviews, public.candidate_events,
-  public.employees, public.onboarding_tasks, public.trainings,
-  public.kpi_records, public.feedback, public.support_actions,
-  public.app_settings, public.automation_logs,
-  public.v_candidates, public.v_employee_onboarding, public.v_weekly_reports, public.v_training_roi
-to authenticated;
-
--- HR: đọc tất cả (trừ khóa bí mật trong app_settings)
-do $$
-declare t text;
-begin
-  foreach t in array array['jobs', 'job_skills', 'courses', 'onboarding_templates', 'candidate_statuses',
-    'candidates', 'cv_analyses', 'interviews', 'candidate_events', 'employees', 'onboarding_tasks', 'trainings',
-    'kpi_records', 'feedback', 'support_actions', 'automation_logs']
-  loop
-    execute format('create policy hr_read on public.%I for select to authenticated using ((select public.is_hr()))', t);
-  end loop;
-end $$;
-create policy hr_read on public.app_settings for select to authenticated
-  using ((select public.is_hr()) and key <> all (array['link_secret', 'hr_accounts']));
-
--- ---------------------------------------------------------------------------
--- 11. Hàm ghi dành cho giao diện (việc chỉ đổi DB, không gửi email)
+-- 10. Hàm ghi dành cho giao diện (việc chỉ đổi DB, không gửi email)
 -- ---------------------------------------------------------------------------
 create or replace function public.hr_guard()
 returns void language plpgsql stable security definer set search_path = '' as $$
@@ -613,7 +646,7 @@ begin
          or (v ->> 0)::numeric < 1 or (v ->> 1)::numeric > 60 or (v ->> 0)::numeric > (v ->> 1)::numeric then
         raise exception 'Khoảng ngày đề xuất phải là [từ, đến] với 1 ≤ từ ≤ đến ≤ 60.';
       end if;
-    elsif k in ('require_proof', 'training_ai') then
+    elsif k in ('require_proof', 'training_ai', 'auto_review_calendar') then
       if jsonb_typeof(v) <> 'boolean' then raise exception 'Giá trị % phải là bật/tắt.', k; end if;
     else
       raise exception 'Không sửa được cài đặt "%" từ giao diện.', k;
@@ -761,28 +794,34 @@ begin
   return jsonb_build_object('template_id', p_template_id, 'status', 'retired');
 end $$;
 
--- Chỉ tài khoản đã đăng nhập gọi được các hàm này (trong hàm còn kiểm tra is_hr)
-revoke execute on function public.is_hr(), public.hr_guard(),
-  public.hr_mark_interviewed(text, text), public.hr_reopen_candidate(text, text), public.hr_save_settings(jsonb),
-  public.hr_save_job(text, text, text, integer, text, text, text[], text), public.hr_set_job_status(text, text),
-  public.hr_save_kpi(text, text, text, numeric, numeric, text), public.hr_delete_kpi(bigint),
-  public.hr_set_action_status(text, text, text),
-  public.hr_save_template(text, text, text, text, text, integer, text, boolean), public.hr_retire_template(text)
-from public, anon;
-grant execute on function public.is_hr(),
-  public.hr_mark_interviewed(text, text), public.hr_reopen_candidate(text, text), public.hr_save_settings(jsonb),
-  public.hr_save_job(text, text, text, integer, text, text, text[], text), public.hr_set_job_status(text, text),
-  public.hr_save_kpi(text, text, text, numeric, numeric, text), public.hr_delete_kpi(bigint),
-  public.hr_set_action_status(text, text, text),
-  public.hr_save_template(text, text, text, text, text, integer, text, boolean), public.hr_retire_template(text)
-to authenticated;
-revoke execute on function public.hr_guard() from authenticated;
+-- ---------------------------------------------------------------------------
+-- 11. Báo cho giao diện biết dữ liệu vừa đổi: backend nghe kênh này, web hỏi backend rồi tự tải lại
+-- ---------------------------------------------------------------------------
+create or replace function public.notify_change()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  perform pg_catalog.pg_notify('data_changed', tg_table_name);
+  return null;
+end $$;
+do $$
+declare t text;
+begin
+  foreach t in array array['candidates', 'cv_analyses', 'interviews', 'candidate_events', 'employees', 'onboarding_tasks',
+    'trainings', 'kpi_records', 'feedback', 'support_actions', 'jobs', 'app_settings', 'automation_logs']
+  loop
+    execute format('create trigger %I after insert or update or delete on public.%I for each statement execute function public.notify_change()', t || '_changed', t);
+  end loop;
+end $$;
 
 -- ---------------------------------------------------------------------------
--- 12. Tự cập nhật giao diện (Supabase Realtime, vẫn tuân theo quy tắc đọc ở trên)
+-- 12. Tài khoản của backend: đọc, thêm, sửa, xoá dòng; không đổi được cấu trúc, không xoá được bảng
 -- ---------------------------------------------------------------------------
-alter publication supabase_realtime add table
-  public.candidates, public.cv_analyses, public.interviews, public.candidate_events,
-  public.employees, public.onboarding_tasks, public.trainings,
-  public.kpi_records, public.feedback, public.support_actions,
-  public.jobs, public.automation_logs;
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'hr_api') then create role hr_api login; end if;
+end $$;
+revoke all on schema public from public;
+grant usage on schema public to hr_api;
+grant select, insert, update, delete on all tables in schema public to hr_api;
+grant usage, select on all sequences in schema public to hr_api;
+revoke insert, update, delete on public.hr_users from hr_api;
+grant update (last_login_at) on public.hr_users to hr_api;
