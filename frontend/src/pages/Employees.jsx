@@ -1,4 +1,3 @@
-// Trang Nhân viên: xem danh sách theo phòng ban, tiến độ checklist onboarding, khoá học và nhắc việc.
 import { useState } from 'react';
 import { BellRinging, MagnifyingGlass } from '@phosphor-icons/react';
 import { kpiRate, onboarding } from '../derive.js';
@@ -11,7 +10,6 @@ export const STATE_TONE = { done: 'pos', submitted: 'accent', late: 'neg', block
 const EMPLOYMENT = { probation: ['Thử việc', 'accent'], official: ['Chính thức', 'pos'], resigned: ['Đã nghỉ', 'neutral'] };
 const TRAINING = { completed: ['Hoàn thành', 'pos'], in_progress: ['Đang học', 'neutral'], not_started: ['Chưa bắt đầu', 'neutral'] };
 
-// Hook dùng chung giữa trang Nhân viên và Onboarding để gửi nhắc việc qua cổng HR
 export function useRemindEmployee() {
   const { remindEmployee } = useStore();
   const toast = useToast();
@@ -25,7 +23,6 @@ export function useRemindEmployee() {
   return [remind, busy];
 }
 
-// Ngăn kéo chi tiết nhân viên: hiển thị thử việc, KPI gần nhất, checklist và đào tạo
 function Profile({ e }) {
   const { jobById, kpi, trainings, courseById } = useStore();
   const [remind, busy] = useRemindEmployee();
@@ -39,13 +36,14 @@ function Profile({ e }) {
       <div className="profile-head">
         <Avatar name={e.name} size={56} />
         <div style={{ flex: 1, minWidth: 0 }}><h2>{e.name}</h2><p>{job?.title} · {job?.department} · {e.id}</p></div>
-        {e.sample && <Tag>Dữ liệu mẫu</Tag>}
         <Tag tone={tone}>{label}</Tag>
       </div>
       <dl className="kv">
         <div><dt>Email</dt><dd>{e.email}</dd></div>
         <div><dt>Ngày vào làm</dt><dd>{date(e.start)}</dd></div>
-        <div><dt>Hết thử việc</dt><dd>{date(e.probationEnd)} · còn {daysBetween(today(), e.probationEnd)} ngày</dd></div>
+        {e.status === 'official'
+          ? <div><dt>Chính thức từ</dt><dd>{date(e.probationEnd)}</dd></div>
+          : <div><dt>Hết thử việc</dt><dd>{date(e.probationEnd)}{daysBetween(today(), e.probationEnd) >= 0 ? ` · còn ${daysBetween(today(), e.probationEnd)} ngày` : ' · chờ xét chính thức'}</dd></div>}
         <div><dt>Quản lý trực tiếp</dt><dd>{e.manager || <span className="dash">—</span>}</dd></div>
         <div><dt>Buddy</dt><dd>{e.buddy || <span className="dash">—</span>}</dd></div>
         <div><dt>Công cụ làm việc</dt><dd>{e.tools === 'confirmed' ? 'Đã cấp đủ' : 'Chờ IT xác nhận'}</dd></div>
@@ -88,11 +86,13 @@ export default function Employees() {
   const people = onboarding(employees, tasks);
   const [q, setQ] = useState('');
   const [dept, setDept] = useState('all');
+  const [state, setState] = useState('all');
   const [openId, setOpenId] = useState(null);
   const deptOf = (p) => jobById[p.job]?.department || '—';
   const depts = [...new Set(people.map(deptOf))];
   const rows = people
     .filter((p) => dept === 'all' || deptOf(p) === dept)
+    .filter((p) => state === 'all' || p.status === state)
     .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const open = people.find((p) => p.id === openId);
   const onProbation = people.filter((p) => p.status === 'probation').length;
@@ -106,6 +106,7 @@ export default function Employees() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm nhân viên theo tên" aria-label="Tìm nhân viên" />
         </label>
         <Select label="Lọc theo phòng ban" value={dept} onChange={setDept} options={[{ value: 'all', label: 'Mọi phòng ban' }, ...depts.map((d) => ({ value: d, label: d }))]} />
+        <Select label="Lọc theo tình trạng" value={state} onChange={setState} options={[{ value: 'all', label: 'Mọi tình trạng' }, { value: 'probation', label: 'Đang thử việc' }, { value: 'official', label: 'Chính thức' }]} />
         <span className="spacer" />
         <span className="muted num">{rows.length} người</span>
       </div>
@@ -115,17 +116,21 @@ export default function Employees() {
             <div className="emp-top">
               <Avatar name={p.name} size={52} />
               <div style={{ minWidth: 0, flex: 1 }}><b>{p.name}</b><small>{jobById[p.job]?.title}</small></div>
-              {p.late > 0 ? <Tag tone="neg">{p.late} việc trễ</Tag> : p.blocked > 0 ? <Tag tone="warn">{p.blocked} việc vướng</Tag> : <Tag tone="pos">Đúng tiến độ</Tag>}
+              {p.late > 0 ? <Tag tone="neg">{p.late} việc trễ</Tag> : p.blocked > 0 ? <Tag tone="warn">{p.blocked} việc vướng</Tag> : p.status === 'official' ? <Tag>Chính thức</Tag> : <Tag tone="pos">Đúng tiến độ</Tag>}
             </div>
             <dl className="facts">
               <div><dt>Phòng ban</dt><dd>{deptOf(p)}</dd></div>
               <div><dt>Ngày vào làm</dt><dd className="num">{date(p.start)}</dd></div>
               <div><dt>Quản lý</dt><dd>{p.manager || '—'}</dd></div>
-              <div><dt>Hết thử việc</dt><dd className="num">{shortDate(p.probationEnd)} · còn {daysBetween(today(), p.probationEnd)} ngày</dd></div>
+              {p.status === 'official'
+                ? <div><dt>Chính thức từ</dt><dd className="num">{date(p.probationEnd)}</dd></div>
+                : <div><dt>Hết thử việc</dt><dd className="num">{shortDate(p.probationEnd)} · {daysBetween(today(), p.probationEnd) >= 0 ? `còn ${daysBetween(today(), p.probationEnd)} ngày` : 'chờ xét'}</dd></div>}
             </dl>
             <div>
-              <div className="kpi-note" style={{ marginTop: 0, marginBottom: 8 }}>Checklist onboarding · {p.done}/{p.total}</div>
-              <Progress value={p.done} total={p.total} />
+              {p.total > 0 ? <>
+                <div className="kpi-note" style={{ marginTop: 0, marginBottom: 8 }}>Checklist onboarding · {p.done}/{p.total}</div>
+                <Progress value={p.done} total={p.total} />
+              </> : <div className="kpi-note" style={{ marginTop: 0 }}>Vào làm trước khi công ty dùng checklist</div>}
             </div>
           </Card>
         ))}

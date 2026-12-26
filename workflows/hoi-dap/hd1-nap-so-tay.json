@@ -1,0 +1,491 @@
+{
+  "id": "hrHD1NapSoTay001",
+  "name": "HD1 · Nạp sổ tay nhân viên",
+  "nodes": [
+    {
+      "id": "f66b8065-8ca8-59d4-bdd3-b816ca6edd6e",
+      "name": "Giới thiệu luồng",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -150
+      ],
+      "parameters": {
+        "content": "## HD1 · Nạp sổ tay nhân viên\nSổ tay nằm trên Google Docs để HR sửa dễ dàng. Luồng này đọc sổ tay, cắt thành từng mục, đổi mỗi mục thành một dãy số thể hiện ý nghĩa rồi gửi backend lưu.\nSổ tay không đổi thì dừng sớm. Lỗi giữa chừng thì bản cũ vẫn được dùng.\n**Muốn cập nhật ngay:** sửa Google Docs rồi bấm Execute workflow.\n\n**Phụ trách:** Văn An",
+        "width": 780,
+        "height": 300,
+        "color": 5
+      }
+    },
+    {
+      "id": "a3f2b6dd-8b4f-58fd-9889-31137a58ed42",
+      "name": "Ghi chú 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "content": "### Đọc sổ tay",
+        "width": 481,
+        "height": 228,
+        "color": 5
+      }
+    },
+    {
+      "id": "9a157039-9076-5f79-8749-7927c8bf1dbc",
+      "name": "Ghi chú 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        220
+      ],
+      "parameters": {
+        "content": "### Cắt mục, bỏ qua nếu không đổi",
+        "width": 481,
+        "height": 228,
+        "color": 6
+      }
+    },
+    {
+      "id": "e02b8ebd-3504-5543-a3b0-80a3c293db82",
+      "name": "Ghi chú 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        220
+      ],
+      "parameters": {
+        "content": "### Đổi chữ thành dãy số ý nghĩa",
+        "width": 481,
+        "height": 228,
+        "color": 3
+      }
+    },
+    {
+      "id": "8ecd3654-19a2-59e3-b5f7-3824e751b7b1",
+      "name": "Ghi chú 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        220
+      ],
+      "parameters": {
+        "content": "### Lưu và báo HR",
+        "width": 741,
+        "height": 228,
+        "color": 4
+      }
+    },
+    {
+      "id": "89874912-e5e5-5ab9-a402-5c5ae26430c9",
+      "name": "HR bấm cập nhật",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a196fe27-c49c-5cc8-a94f-3e039955fd32",
+      "name": "6:00 mỗi ngày",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        490
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "86411fb2-0069-5ba7-8844-c013c26161f4",
+      "name": "1 · Hỏi backend đang dùng bản nào",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://api:8000/api/n8n/handbook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "a37d6966-c586-5e23-bc1b-9e44152a288c",
+      "name": "2 · Đọc sổ tay trên Google Docs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.file_id }}/export?mimeType=text/markdown",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "so_tay"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "7hF7yoih5CImFHH5",
+          "name": "Google Drive account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "57135fe0-f10d-5198-93ff-dedf73d4c797",
+      "name": "3 · Cắt thành từng mục",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Mỗi tiêu đề cấp 2 là một mục. Mục quá dài thì cắt tiếp theo đoạn văn để tìm cho trúng.\nconst chu = String($input.first().json.so_tay || '').replace(/\\r/g, '').replace(/\\\\([^\\w\\s])/g, '$1').replace(/\\*\\*/g, '').replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, '$1');\nconst DAI = 1500, chunks = [];\nfor (const phan of chu.split(/^##\\s+/m).slice(1)) {\n  const [ten, ...con] = phan.split('\\n'), section = ten.trim();\n  let gom = '';\n  for (const doan of con.join('\\n').split(/\\n{2,}/).map((d) => d.trim()).filter(Boolean)) {\n    if (gom && gom.length + doan.length > DAI) { chunks.push({ section, content: gom }); gom = ''; }\n    gom += (gom ? '\\n\\n' : '') + doan;\n  }\n  if (section && gom) chunks.push({ section, content: gom });\n}\nif (!chunks.length) throw new Error('Không thấy mục nào trong sổ tay. Mỗi mục cần một tiêu đề cấp 2 (Heading 2).');\n// Dấu nhận biết phiên bản, tính từ chính nội dung\nlet h = 5381; for (const k of JSON.stringify(chunks)) h = (h * 33 + k.codePointAt(0)) >>> 0;\nconst version = chunks.length + '-' + h.toString(16);\nreturn [{ json: { version, changed: version !== $('1 · Hỏi backend đang dùng bản nào').first().json.version, chunks } }];\n"
+      }
+    },
+    {
+      "id": "c867cc83-d879-5568-8c30-218761f80165",
+      "name": "4 · Sổ tay có thay đổi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2ece2077-7cf6-559f-996e-11547b16dfc8",
+              "leftValue": "={{ $json.changed === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1d79dc33-a66f-5f13-a88c-93eea887f17d",
+      "name": "Không đổi, giữ bản đang dùng",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        490
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b08d93ae-da7f-52d0-98a1-db65b21a9755",
+      "name": "5 · Đổi mỗi mục thành dãy số",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/embed",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'bge-m3', input: $json.chunks.map(c => c.section + '\\n' + c.content) }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "722dd5ee-b0e4-5946-9d76-73f89a0455d8",
+      "name": "6 · Ghép dãy số vào từng mục",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const so = $input.first().json.embeddings || [], { version, chunks } = $('3 · Cắt thành từng mục').first().json;\nif (so.length !== chunks.length) throw new Error('Có ' + chunks.length + ' mục nhưng chỉ nhận được ' + so.length + ' dãy số.');\nreturn [{ json: { version, chunks: chunks.map((c, i) => ({ ...c, embedding: so[i] })) } }];\n"
+      }
+    },
+    {
+      "id": "3ccd11ea-7601-5f5a-9862-35137d5296c0",
+      "name": "7 · Backend lưu sổ tay mới",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        300
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "http://api:8000/api/n8n/handbook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "087ca994-635b-5785-9a8f-ae5b3b6d4d29",
+      "name": "8 · Soạn thư báo HR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst { chunks } = $('3 · Cắt thành từng mục').first().json, x = $('1 · Hỏi backend đang dùng bản nào').first().json;\nconst muc = [...new Set(chunks.map((c) => c.section))];\nreturn [{ json: { to: x.hr_email, subject: '[ABC Tech | HR] Trợ lý hỏi đáp đã dùng sổ tay mới (' + muc.length + ' mục)',\n  html: thu('Sổ tay nhân viên đã được cập nhật', p('Trợ lý hỏi đáp trả lời theo bản mới từ bây giờ. Các mục đang có:') + '<ol>' + muc.map((m) => '<li>' + esc(m) + '</li>').join('') + '</ol>' + nut('https://docs.google.com/document/d/' + x.file_id + '/edit', 'Mở sổ tay trên Google Docs')) } }];\n"
+      }
+    },
+    {
+      "id": "0d567a00-325b-5231-86d4-f1dfeeec15c7",
+      "name": "9 · Gửi thư cho HR",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2340,
+        300
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ABC Tech | Nhân sự",
+          "replyTo": "hr@abctech.example"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fw6f1aLTh9rJ2pbq",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "HR bấm cập nhật": {
+      "main": [
+        [
+          {
+            "node": "1 · Hỏi backend đang dùng bản nào",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 · Hỏi backend đang dùng bản nào": {
+      "main": [
+        [
+          {
+            "node": "2 · Đọc sổ tay trên Google Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 · Đọc sổ tay trên Google Docs": {
+      "main": [
+        [
+          {
+            "node": "3 · Cắt thành từng mục",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 · Cắt thành từng mục": {
+      "main": [
+        [
+          {
+            "node": "4 · Sổ tay có thay đổi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 · Sổ tay có thay đổi?": {
+      "main": [
+        [
+          {
+            "node": "5 · Đổi mỗi mục thành dãy số",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Không đổi, giữ bản đang dùng",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 · Đổi mỗi mục thành dãy số": {
+      "main": [
+        [
+          {
+            "node": "6 · Ghép dãy số vào từng mục",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6 · Ghép dãy số vào từng mục": {
+      "main": [
+        [
+          {
+            "node": "7 · Backend lưu sổ tay mới",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7 · Backend lưu sổ tay mới": {
+      "main": [
+        [
+          {
+            "node": "8 · Soạn thư báo HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8 · Soạn thư báo HR": {
+      "main": [
+        [
+          {
+            "node": "9 · Gửi thư cho HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6:00 mỗi ngày": {
+      "main": [
+        [
+          {
+            "node": "1 · Hỏi backend đang dùng bản nào",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true,
+    "errorWorkflow": "hrChungLoi000001"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

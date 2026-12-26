@@ -1,0 +1,588 @@
+{
+  "id": "hrOB2NhacViec001",
+  "name": "OB2 · Nhắc việc onboarding hằng ngày",
+  "nodes": [
+    {
+      "id": "6ae29157-1ba6-5e9e-b26b-2cecd4dc713e",
+      "name": "Giới thiệu luồng",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -130
+      ],
+      "parameters": {
+        "content": "## OB2 · Nhắc việc onboarding hằng ngày\n8:30 các ngày làm việc, hoặc khi HR bấm Nhắc trên cổng. Backend tính việc nào trễ, vướng, sắp hạn và ai cần nhận thư; n8n chỉ soạn và gửi.\nGửi xong mới đánh dấu đã nhắc, nên thư lỗi thì hôm sau vẫn được nhắc lại.\nViệc trễ **quá 3 ngày** được gom thành một bảng gửi HR xử lý, vì nhắc người phụ trách không còn đủ.\n\n**Phụ trách:** Văn An (WF2)",
+        "width": 780,
+        "height": 280,
+        "color": 5
+      }
+    },
+    {
+      "id": "91cb1210-8cc4-5ac2-954e-e84909df48f0",
+      "name": "Ghi chú 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "content": "### Hỏi backend",
+        "width": 481,
+        "height": 228,
+        "color": 5
+      }
+    },
+    {
+      "id": "70c4fc89-1afb-51bc-8897-65bb685f7b20",
+      "name": "Ghi chú 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        220
+      ],
+      "parameters": {
+        "content": "### Mỗi người một thư",
+        "width": 1001,
+        "height": 228,
+        "color": 4
+      }
+    },
+    {
+      "id": "918ce14d-51ec-5f70-8546-ba43e6359681",
+      "name": "Ghi chú 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        220
+      ],
+      "parameters": {
+        "content": "### Ghi nhận",
+        "width": 221,
+        "height": 228,
+        "color": 6
+      }
+    },
+    {
+      "id": "021a1b9c-324e-5e87-b5bc-a5ddea5b56d5",
+      "name": "Ghi chú 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        600
+      ],
+      "parameters": {
+        "content": "### Trễ quá 3 ngày: báo HR xử lý",
+        "width": 741,
+        "height": 420,
+        "color": 3
+      }
+    },
+    {
+      "id": "d7b62dce-f6d9-5868-8ec1-0f59ec1fde60",
+      "name": "8:30 thứ Hai đến thứ Sáu",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "405f50fe-5327-5261-926e-0ffca68b5bd5",
+      "name": "Việc mới: HR bấm Nhắc",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        490
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "14b9cefe-3a3a-5ee6-844a-222916b7ba58",
+      "name": "1 · Lấy danh sách cần nhắc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8000/api/n8n/reminders?employee_id={{ $json.entity_id || '' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "8b2b83d7-4c3d-591a-9078-3a59196bb995",
+      "name": "2 · Có ai cần nhắc?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "59df1a07-b92e-5b05-bbd7-7a4b4d9153ec",
+              "leftValue": "={{ $json.count > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8fa927db-2a4b-5122-adde-ee4cf408b9fa",
+      "name": "3 · Tách từng người",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "fieldToSplitOut": "reminders",
+        "options": {}
+      }
+    },
+    {
+      "id": "3f3f89c6-db76-5105-846b-04f6ff41055a",
+      "name": "4 · Soạn thư nhắc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $json, KIEU = { overdue: 'quá hạn', blocked: 'đang vướng', soon: 'sắp tới hạn' }, MAU = { overdue: '#b4232b', blocked: '#b4232b', soon: '#8a4b0c' };\nconst TEN = { hr: 'HR', it: 'IT', buddy: 'Buddy', manager: 'Quản lý' };\nconst han = (t) => t.kind === 'overdue' ? 'quá hạn ' + t.late_days + ' ngày' : t.kind === 'soon' ? (t.late_days === 0 ? 'hết hạn hôm nay' : 'còn ' + -t.late_days + ' ngày') : KIEU[t.kind];\nconst tre = x.tasks.filter((t) => t.kind === 'overdue').length;\nconst cuaNhanVien = x.audience === 'employee';\nconst than = cuaNhanVien\n  ? p('Chào ' + esc(x.full_name) + ',') + p('Bạn có <b>' + x.tasks.length + ' đầu việc onboarding</b> cần báo cáo. Xong hay chưa xong, bạn đều bấm nút để báo lại.')\n    + x.tasks.map((t) => '<div style=\"border:1px solid #e2e8f0;border-radius:8px;padding:14px 18px;margin:0 0 12px\"><b>' + esc(t.task_name) + '</b><br>Hạn ' + ngay(t.due_date) + ', <b style=\"color:' + MAU[t.kind] + '\">' + han(t) + '</b><p style=\"margin:12px 0 0\"><a href=\"' + esc(t.url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:9px 18px;border-radius:6px\">Báo cáo đầu việc</a></p></div>').join('')\n    + p('Cần hỗ trợ, bạn liên hệ quản lý ' + esc(x.manager || '(chưa gán)') + (x.buddy ? ' hoặc buddy ' + esc(x.buddy) : '') + '.' + (x.handbook_url ? ' Thắc mắc về quy định công ty, bạn mở trang <a href=\"' + esc(x.handbook_url) + '\">Hỏi đáp, tra cứu</a>.' : ''))\n  : p('Các việc sau phục vụ onboarding của <b>' + esc(x.full_name) + '</b> (' + esc(x.employee_id) + ') đang chờ bộ phận phụ trách:')\n    + '<ul>' + x.tasks.map((t) => '<li><b>' + (TEN[t.owner_role] || '') + '</b>: ' + esc(t.task_name) + ', <b style=\"color:' + MAU[t.kind] + '\">' + han(t) + '</b></li>').join('') + '</ul>' + nut(x.portal_url, 'Xem trên cổng HR');\nreturn { json: { employee_id: x.employee_id, task_ids: x.tasks.map((t) => t.task_id), to: x.mail_to,\n  subject: (tre ? '[Quá hạn] ' : '[Nhắc việc] ') + x.tasks.length + ' đầu việc onboarding' + (cuaNhanVien ? ' của bạn cần báo cáo' : ' của ' + x.full_name + ' chờ bộ phận phụ trách'), html: thu('Nhắc việc onboarding', than) } };"
+      }
+    },
+    {
+      "id": "66d4a489-9038-5661-8782-c063546625c3",
+      "name": "5 · Có gửi thư thật không?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3511452c-720e-5303-bb87-045974242ccf",
+              "leftValue": "={{ $('1 · Lấy danh sách cần nhắc').first().json.dry_run !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7bc7c961-4406-5532-8dc6-375540ad339e",
+      "name": "6 · Gửi thư nhắc",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1560,
+        300
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ABC Tech | Nhân sự",
+          "replyTo": "hr@abctech.example"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fw6f1aLTh9rJ2pbq",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "c5efed74-de5e-5804-b854-7a97a9a04d4c",
+      "name": "7 · Đánh dấu đã nhắc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/api/n8n/reminders/sent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ employee_id: $('4 · Soạn thư nhắc').item.json.employee_id, task_ids: $('4 · Soạn thư nhắc').item.json.task_ids }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "c8cdae4d-5880-5737-bda6-69515a71d491",
+      "name": "Chế độ chạy thử: không gửi thư",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        460
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "4bce2c41-2021-5c4b-aa13-d680b4276f48",
+      "name": "Hôm nay không có ai cần nhắc",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        780,
+        470
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fd970260-2ef1-5cca-8e39-501eeb59a0e5",
+      "name": "8 · Có việc trễ quá 3 ngày?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        680
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9cdb793b-5de6-52f3-83c5-c40ad79fbd85",
+              "leftValue": "={{ ($json.escalations || []).length > 0 && $json.dry_run !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b8b27188-3e14-5227-a6b5-4ad379193a69",
+      "name": "9 · Soạn bảng tổng hợp cho HR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        680
+      ],
+      "parameters": {
+        "jsCode": "const esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst p = (html) => '<p>' + html + '</p>';\nconst ngay = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');\nconst gio = (iso) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });\nconst nut = (url, chu) => '<p style=\"margin:24px 0\"><a href=\"' + esc(url) + '\" style=\"display:inline-block;background:#1761aa;color:#fff;text-decoration:none;padding:13px 24px;border-radius:6px;font-weight:bold\">' + esc(chu) + '</a></p>';\nconst thu = (tieuDe, than) => '<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#243447;line-height:1.6;max-width:680px;margin:auto\"><div style=\"background:#142f4c;color:#fff;padding:20px 28px\"><b style=\"font-size:21px\">ABC Tech</b><br>Phòng Nhân sự</div><div style=\"padding:24px 28px\"><h2 style=\"font-size:20px;margin-top:0\">' + esc(tieuDe) + '</h2>' + than + '<p>Trân trọng,<br><b>Phòng Nhân sự ABC Tech</b></p></div></div>';\n\nconst x = $input.first().json, TEN = { hr: 'HR', it: 'IT', buddy: 'Buddy', manager: 'Quản lý', employee: 'Nhân viên' };\nconst o = 'padding:8px 12px;border-bottom:1px solid #e2e8f0';\nconst nguoi = new Set(x.escalations.map((t) => t.employee_id)).size;\nconst dong = x.escalations.map((t) => '<tr><td style=\"' + o + '\"><b>' + esc(t.full_name) + '</b><br><span style=\"color:#64748b\">' + esc(t.employee_id) + ' · ' + esc(t.department) + '</span></td><td style=\"' + o + '\">' + esc(t.task_name) + (t.blocked ? '<br><span style=\"color:#b4232b\">Đang vướng</span>' : '') + '</td><td style=\"' + o + '\">' + (TEN[t.owner_role] || '') + '</td><td style=\"' + o + ';text-align:right;color:#b4232b\"><b>' + t.late_days + ' ngày</b></td></tr>').join('');\nreturn [{ json: { to: x.hr_email, subject: '[Onboarding | Cần xử lý] ' + x.escalations.length + ' việc trễ quá ' + x.escalate_days + ' ngày của ' + nguoi + ' nhân viên',\n  html: thu('Việc onboarding trễ quá ' + x.escalate_days + ' ngày', p('Các việc sau đã trễ hạn nhiều ngày mà vẫn chưa xong. Bạn liên hệ trực tiếp người phụ trách để gỡ vướng.')\n    + '<table style=\"width:100%;border-collapse:collapse\"><tr style=\"background:#eef3f8\"><th style=\"padding:8px 12px;text-align:left\">Nhân viên</th><th style=\"padding:8px 12px;text-align:left\">Việc</th><th style=\"padding:8px 12px;text-align:left\">Phụ trách</th><th style=\"padding:8px 12px;text-align:right\">Trễ</th></tr>' + dong + '</table>' + nut(x.portal_url, 'Xem tiến độ onboarding')) } }];\n"
+      }
+    },
+    {
+      "id": "2dc692b7-e740-5003-9933-d477eb841e8d",
+      "name": "10 · Gửi bảng tổng hợp cho HR",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1300,
+        680
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "ABC Tech | Nhân sự",
+          "replyTo": "hr@abctech.example"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fw6f1aLTh9rJ2pbq",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "4073bc89-dcb8-5131-83f7-4107afcc8f12",
+      "name": "Không có việc trễ nhiều",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        850
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "8:30 thứ Hai đến thứ Sáu": {
+      "main": [
+        [
+          {
+            "node": "1 · Lấy danh sách cần nhắc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 · Lấy danh sách cần nhắc": {
+      "main": [
+        [
+          {
+            "node": "2 · Có ai cần nhắc?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 · Có ai cần nhắc?": {
+      "main": [
+        [
+          {
+            "node": "3 · Tách từng người",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "8 · Có việc trễ quá 3 ngày?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hôm nay không có ai cần nhắc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 · Tách từng người": {
+      "main": [
+        [
+          {
+            "node": "4 · Soạn thư nhắc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 · Soạn thư nhắc": {
+      "main": [
+        [
+          {
+            "node": "5 · Có gửi thư thật không?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 · Có gửi thư thật không?": {
+      "main": [
+        [
+          {
+            "node": "6 · Gửi thư nhắc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chế độ chạy thử: không gửi thư",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6 · Gửi thư nhắc": {
+      "main": [
+        [
+          {
+            "node": "7 · Đánh dấu đã nhắc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Việc mới: HR bấm Nhắc": {
+      "main": [
+        [
+          {
+            "node": "1 · Lấy danh sách cần nhắc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8 · Có việc trễ quá 3 ngày?": {
+      "main": [
+        [
+          {
+            "node": "9 · Soạn bảng tổng hợp cho HR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Không có việc trễ nhiều",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9 · Soạn bảng tổng hợp cho HR": {
+      "main": [
+        [
+          {
+            "node": "10 · Gửi bảng tổng hợp cho HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true,
+    "errorWorkflow": "hrChungLoi000001"
+  },
+  "pinData": {
+    "Việc mới: HR bấm Nhắc": [
+      {
+        "json": {
+          "event_id": 0,
+          "type": "onboarding.remind",
+          "entity_id": "EMP-0004",
+          "payload": {}
+        }
+      }
+    ]
+  },
+  "active": false,
+  "tags": []
+}

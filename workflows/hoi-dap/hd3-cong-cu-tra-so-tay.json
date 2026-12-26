@@ -1,0 +1,179 @@
+{
+  "id": "hrHD3TraSoTay001",
+  "name": "HD3 · Công cụ tra sổ tay",
+  "nodes": [
+    {
+      "id": "49de0232-4012-5c36-9793-6db8e0ed7c85",
+      "name": "Giới thiệu luồng",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -110
+      ],
+      "parameters": {
+        "content": "## HD3 · Công cụ tra sổ tay\nĐây là dụng cụ của AI Agent trong HD2, không tự chạy một mình.\nNhận một câu hỏi, đổi câu hỏi thành dãy số ý nghĩa, nhờ **backend** tìm các mục gần nghĩa nhất rồi trả lại cho AI đọc. n8n không nối vào database.\n\n**Phụ trách:** Văn An",
+        "width": 780,
+        "height": 240,
+        "color": 5
+      }
+    },
+    {
+      "id": "e0cef12f-2376-5591-aec3-d3710903c09c",
+      "name": "Ghi chú 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "content": "### Tìm theo ý nghĩa, không cần trùng chữ",
+        "width": 741,
+        "height": 228,
+        "color": 6
+      }
+    },
+    {
+      "id": "86e0b85d-8b1f-5d14-aa67-e082fc6d254e",
+      "name": "AI Agent cần tra sổ tay",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "cau_hoi",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8eed7c47-5f0b-50c6-a97d-50b5b7cf4dac",
+      "name": "1 · Đổi câu hỏi thành dãy số",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/embed",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'bge-m3', input: $json.cau_hoi }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "3b6aa04f-1e32-58f3-be43-13850d452d1e",
+      "name": "2 · Backend tìm mục gần nghĩa nhất",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/api/n8n/handbook/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-execution-id",
+              "value": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ embedding: $json.embeddings[0], limit: 4 }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hrBackendApiKey1",
+          "name": "Backend HR (API key)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "e1e544fc-fcf8-5510-a407-3678724ee5b3",
+      "name": "3 · Gom các mục cho AI đọc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const muc = $input.first().json.passages || [];\nreturn [{ json: { ket_qua: muc.length ? muc.map((m) => 'MỤC: ' + m.section + '\\n' + m.content).join('\\n\\n---\\n\\n') : 'Không tìm thấy mục nào.', tim_thay: muc.map((m) => m.section + ' (' + m.similarity + ')') } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "AI Agent cần tra sổ tay": {
+      "main": [
+        [
+          {
+            "node": "1 · Đổi câu hỏi thành dãy số",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 · Đổi câu hỏi thành dãy số": {
+      "main": [
+        [
+          {
+            "node": "2 · Backend tìm mục gần nghĩa nhất",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 · Backend tìm mục gần nghĩa nhất": {
+      "main": [
+        [
+          {
+            "node": "3 · Gom các mục cho AI đọc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true,
+    "errorWorkflow": "hrChungLoi000001"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
