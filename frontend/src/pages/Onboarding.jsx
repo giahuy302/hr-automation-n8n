@@ -1,3 +1,4 @@
+// Trang Onboarding & đào tạo (WF2): duyệt báo cáo đầu việc, theo dõi việc trễ hạn và hạn thử việc.
 import { useState } from 'react';
 import { BellRinging, Check, ArrowUUpLeft, Paperclip } from '@phosphor-icons/react';
 import { onboarding } from '../derive.js';
@@ -6,6 +7,7 @@ import { Avatar, Btn, Card, CardHead, Dialog, Empty, PageHeader, Ring, Tag, useT
 import { daysBetween, shortDate, today, when } from '../format.js';
 import { useRemindEmployee } from './Employees.jsx';
 
+// Nhãn tooltip cho từng ô trạng thái trên bảng tiến độ checklist
 const DOT_LABEL = { done: 'xong', submitted: 'chờ duyệt', late: 'quá hạn', blocked: 'bị vướng', pending: 'đang làm' };
 
 export default function Onboarding() {
@@ -19,9 +21,11 @@ export default function Onboarding() {
   const submitted = tasks.filter((t) => t.status === 'submitted').sort((a, b) => (a.submitted || '').localeCompare(b.submitted || ''));
   const late = people.flatMap((p) => p.tasks.filter((t) => t.state === 'late' || t.state === 'blocked'));
   const lateBy = people.filter((p) => p.late + p.blocked > 0).sort((a, b) => b.late + b.blocked - (a.late + a.blocked));
+  // Lọc các khoá học chưa hoàn thành của nhân viên đang làm việc để nhắc hạn
   const learning = trainings.filter((t) => t.status !== 'completed' && employeeById[t.emp]?.status !== 'resigned').sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const ending = people.filter((p) => p.status === 'probation').sort((a, b) => a.probationEnd.localeCompare(b.probationEnd));
 
+  // Gửi quyết định duyệt hoặc trả lại báo cáo đầu việc qua action task.review
   const review = async (t, ok, comment = '') => {
     const e = employeeById[t.emp];
     setBusy(t.id);
