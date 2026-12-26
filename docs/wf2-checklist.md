@@ -19,3 +19,4 @@
 
 - Hoàn tất rà soát tài liệu vận hành và kịch bản kiểm thử các nhánh A, B, C, G, H của WF2.
 - Đảm bảo Google Drive folder lưu minh chứng và `link_secret` đồng bộ giữa n8n và `app_settings`.
+- Sẵn sàng bàn giao và nghiệm thu luồng Onboarding & Đào tạo (WF2).
