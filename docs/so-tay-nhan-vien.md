@@ -88,3 +88,24 @@ Các khóa trong danh mục đào tạo được công ty trả toàn bộ chi p
 
 Muốn học khóa bên ngoài, bạn gửi đề xuất cho quản lý. Công ty trả tối đa 5.000.000 đồng mỗi người mỗi năm cho khóa bên ngoài đã được duyệt.
 
+## Phản hồi hằng tuần
+
+15:00 thứ Sáu hằng tuần, bạn nhận email có đường link riêng để cho biết mức hài lòng từ 1 đến 5 và điều đang vướng. Mỗi tuần gửi một lần, chỉ Phòng Nhân sự đọc được.
+
+Khi bạn xin hỗ trợ hoặc chấm từ 3 trở xuống, Phòng Nhân sự xem phản hồi trong vòng 72 giờ. Trường hợp nghiêm trọng, Phòng Nhân sự hẹn gặp riêng bạn vào ngày làm việc kế tiếp.
+
+## KPI và đánh giá
+
+KPI được ghi nhận mỗi tuần theo chỉ tiêu của từng vị trí. Từ 100% là vượt mục tiêu, từ 90% là đạt kỳ vọng, từ 70% đến dưới 90% là tiệm cận mục tiêu, dưới 70% là cần cải thiện.
+
+KPI dưới 70% không bị trừ lương. Quản lý và Phòng Nhân sự sẽ cùng bạn tìm nguyên nhân và lập kế hoạch hỗ trợ.
+
+## Nghỉ việc
+
+Nhân viên chính thức muốn nghỉ việc thì báo trước ít nhất 30 ngày bằng email cho quản lý và Phòng Nhân sự. Trong thời gian thử việc thì báo trước 3 ngày làm việc.
+
+Trước ngày cuối, bạn bàn giao công việc và trả thiết bị, thẻ ra vào. Lương và phép chưa dùng được thanh toán trong vòng 14 ngày sau ngày làm việc cuối cùng.
+
+## Liên hệ Phòng Nhân sự
+
+Email Phòng Nhân sự: hr@abctech.example, phản hồi trong giờ làm việc. Việc gấp thì gọi máy nhánh 100. Điều gì sổ tay chưa ghi, bạn hỏi trực tiếp Phòng Nhân sự.
