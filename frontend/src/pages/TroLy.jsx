@@ -57,3 +57,13 @@ export default function TroLy() {
     return { from: json.viec?.length ? 'ai has-drafts' : 'ai', text: json.output, drafts: json.viec || [] };
   };
 
+  return (
+    <>
+      <PageHeader eyebrow="Phòng Nhân sự" title="Trợ lý HR" sub="Gõ yêu cầu bằng lời. Trợ lý tra dữ liệu và soạn sẵn, bạn bấm nút thì hệ thống mới lưu hoặc gửi." />
+      <div className="bento">
+        <div className="s-8">
+          {URL_TRO_LY ? (
+            <Chat ask={call} ideas={GOI_Y} waiting="Đang xử lý…" placeholder="Ví dụ: Nhập KPI tuần này cho Vũ Hải Yến 9 task" hello="Chào bạn! Mình có thể nhập KPI, nhắc việc onboarding và tóm tắt những gì đang chờ bạn xử lý."
+              extra={(m) => m.drafts?.map((d) => <Draft key={[d.type, d.employee_id, d.period, d.metric].join('|')} d={d} />)} />
+          ) : <Card><Empty>Chưa cài địa chỉ trợ lý (VITE_ASSISTANT_URL).</Empty></Card>}
+        </div>
