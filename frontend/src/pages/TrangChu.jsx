@@ -57,3 +57,58 @@ function Roles({ jobs, failed }) {
   });
 }
 
+export default function TrangChu() {
+  const [jobs, setJobs] = useState(null), [failed, setFailed] = useState('');
+  useEffect(() => { publicGet('/jobs').then((r) => setJobs(r.jobs), (e) => setFailed(e.message)); }, []);
+  useEffect(() => { const cu = document.title; document.title = 'ABC Tech tuyển dụng'; return () => { document.title = cu; window.scrollTo(0, 0); }; }, []);
+  const apply = <Link to="/ung-tuyen" className="lp-cta">Nộp hồ sơ</Link>;
+
+  return (
+    <div className="lp">
+      <header className="lp-wrap lp-top">
+        <Link to="/" className="lp-brand"><Mark /><span>ABC Tech tuyển dụng</span></Link>
+        <nav aria-label="Trong trang này">
+          <button type="button" onClick={() => goTo('cac-buoc')}>Các bước</button>
+          <button type="button" onClick={() => goTo('quyen-loi')}>Quyền lợi</button>
+          <button type="button" onClick={() => goTo('hoi-dap')}>Hỏi đáp</button>
+        </nav>
+      </header>
+
+      <main>
+        <section className="lp-hero">
+          <div className="lp-wrap lp-two">
+            <div className="lp-lead">
+              <h1><span>Gửi một tệp CV.</span> <span>Tự chọn giờ phỏng vấn.</span></h1>
+              <p>ABC Tech đang mở {jobs?.length ? `${jobs.length} vị trí` : 'nhiều vị trí'}. Bạn không cần tạo tài khoản, mọi cập nhật đều gửi qua email.</p>
+              {apply}
+            </div>
+            <div className="lp-roles"><h2>Bạn quan tâm vị trí nào?</h2><Roles jobs={jobs} failed={failed} /></div>
+          </div>
+        </section>
+
+        <section id="cac-buoc" className="lp-wrap lp-block">
+          <h2>Từ lúc gửi CV đến ngày đầu đi làm</h2>
+          <ol className="lp-steps">{STEPS.map(([when, name, note]) => <li key={name}><span>{when}</span><b>{name}</b><p>{note}</p></li>)}</ol>
+        </section>
+
+        <section id="quyen-loi" className="lp-dark">
+          <div className="lp-wrap lp-two">
+            <div><h2>Những điều bạn được nhận, ghi rõ từ đầu</h2><p>Gửi xe tại toà nhà và các khoá học trong danh mục đào tạo do công ty trả toàn bộ.</p></div>
+            <dl>{BENEFITS.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          </div>
+        </section>
+
+        <section id="hoi-dap" className="lp-wrap lp-block lp-two">
+          <div className="lp-lead">
+            <h2>Trước khi bạn gửi</h2>
+            <p>Còn điều gì chưa rõ, bạn viết cho chúng tôi: <a href={`mailto:${HR_EMAIL}`}>{HR_EMAIL}</a></p>
+            {apply}
+          </div>
+          <div className="lp-faq">{FAQ.map(([q, a], i) => <details key={q} open={i === 0}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        </section>
+      </main>
+
+      <footer className="lp-foot"><div className="lp-wrap"><p>© {new Date().getFullYear()} ABC Tech</p><Link to="/tong-quan">Cổng Nhân sự</Link></div></footer>
+    </div>
+  );
+}
