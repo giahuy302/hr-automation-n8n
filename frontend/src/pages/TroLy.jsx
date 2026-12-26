@@ -37,3 +37,23 @@ function Draft({ d }) {
         {state === 'dropped' && <Tag>Đã bỏ</Tag>}
       </div>
     </div>
+  );
+}
+
+export default function TroLy() {
+  const { logs } = useStore();
+  const ticket = useRef(null);
+  const recent = logs.filter((l) => l.event === 'assistant_draft').slice(0, 6);
+
+  const call = async (question, session, again = false) => {
+    if (!ticket.current || ticket.current.until < Date.now() + 60000) ticket.current = await assistantTicket();
+    let res;
+    try {
+      res = await fetch(URL_TRO_LY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket: ticket.current, phien: session, cau_hoi: question }), signal: AbortSignal.timeout(120000) });
+    } catch { throw new Error('Không gọi được trợ lý. Bạn kiểm tra mạng rồi thử lại.'); }
+    const json = await res.json().catch(() => ({}));
+    if (json.het_phien && !again) { ticket.current = null; return call(question, session, true); }
+    if (!res.ok || !json.output) throw new Error('Trợ lý chưa trả lời được. Bạn thử lại sau ít phút.');
+    return { from: json.viec?.length ? 'ai has-drafts' : 'ai', text: json.output, drafts: json.viec || [] };
+  };
+
